@@ -39,6 +39,6 @@ The snowy backdrop is temporary and drawn in code (`src/scene/backdrop.ts`) unti
 
 No backend, analytics, login, visible UI, or personal identifiers. Do not commit source photographs, credentials, personal names or private data. Use only the fictional aliases in this repository.
 
-The original song will be produced separately in Suno and supplied later. Until then, keep playback optional and the experience fully functional in silence.
+The original song starts on the first touch. Playback stays optional: the scene must remain fully functional in silence. Never write its lyrics or any names in this repository.
 
 
