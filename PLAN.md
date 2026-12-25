@@ -1,6 +1,6 @@
 # Winter Magic — implementation plan
 
-**Status:** The silent version is built and tested locally (M0–M3, most of M5). No site is deployed yet. Outstanding: approved backdrop, song and sound effects, real-device testing, deployment. This plan is implementation-harness agnostic: any developer, coding assistant, or agent may follow it. No proprietary agent tooling, session context, or model-specific prompt is required.
+**Status:** The silent version is live at https://darkwebdev.github.io/winter-magic/ (M0–M3, most of M5). Outstanding: approved backdrop, song and sound effects, real-device testing. This plan is implementation-harness agnostic: any developer, coding assistant, or agent may follow it. No proprietary agent tooling, session context, or model-specific prompt is required.
 
 ## Goal and scope
 
@@ -56,7 +56,7 @@ Read [AGENTS.md](AGENTS.md) for the complete interaction and design specificatio
 - [x] Unit-test shuffle bag (including boundary), interaction/effect replacement, normalized anchors, audio initialization and missing-file handling. Use browser tests for responsive scene, touch, no overflow, keyboard, reduced motion and asset loads.
 - [ ] Run a single animation loop where practical; cap particles and canvas pixel ratio on mobile, release timers/listeners/RAF, pause when hidden, respect prefers-reduced-motion, no strobing. Test on a real iPhone/iPad if available; clearly report any untested devices. *(Done except real iPhone/iPad testing; only emulated sizes in Chrome were checked.)*
 - [x] Check the public tree and built output for personal identifiers, original photos, secrets, protected music, and unintended UI. Keep repository sources separate from deployed build. No analytics, logins or backend.
-- [ ] Add GitHub Pages Actions deployment for the static production build; configure Pages source to GitHub Actions when authorized. Verify workflow, deployment and real URL https://darkwebdev.github.io/winter-magic/ including asset paths and reload on mobile. Do not claim deployed until verified. *(Workflow written, not yet run.)*
+- [x] Add GitHub Pages Actions deployment for the static production build; configure Pages source to GitHub Actions when authorized. Verify workflow, deployment and real URL https://darkwebdev.github.io/winter-magic/ including asset paths and reload on mobile. Do not claim deployed until verified.
 
 **Acceptance:** Reproducible clean build and tests pass, production site is reachable, no personal identifiers, and release includes portrait/landscape verification and known limitations. If Pages settings or media access is blocked, report the exact blocker rather than claiming success.
 

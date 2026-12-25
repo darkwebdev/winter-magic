@@ -35,7 +35,7 @@ The snowy backdrop is temporary and drawn in code (`src/scene/backdrop.ts`) unti
 - Use React, TypeScript and Vite (or a comparably lightweight static approach).
 - Deploy the production build to GitHub Pages through GitHub Actions. Configure Vite's base path for the project site (`/winter-magic/`). The workflow is `.github/workflows/pages.yml` and runs on pushes to `main`.
 - In the repository's Settings → Pages, select GitHub Actions as the source when the deployment workflow is ready.
-- Expected site address: https://darkwebdev.github.io/winter-magic/ (not deployed yet).
+- Site address: https://darkwebdev.github.io/winter-magic/.
 
 No backend, analytics, login, visible UI, or personal identifiers. Do not commit source photographs, credentials, personal names or private data. Use only the fictional aliases in this repository.
 
