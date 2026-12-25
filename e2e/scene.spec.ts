@@ -321,3 +321,33 @@ test('an open copy updates itself when returned to, but never while someone play
   expect(loads).toBe(2);
   expect(problems).toEqual([]);
 });
+
+test('without focus it finishes the show, then only the simplest animation runs until focus returns', async ({ page }) => {
+  await open(page);
+  const root = scene(page);
+  const frames = () => page.evaluate(async () => {
+    let n = 0;
+    const real = CanvasRenderingContext2D.prototype.clearRect;
+    CanvasRenderingContext2D.prototype.clearRect = function (...a) { n++; return real.apply(this, a); };
+    await new Promise((r) => setTimeout(r, 1000));
+    CanvasRenderingContext2D.prototype.clearRect = real;
+    return n;
+  });
+  await page.mouse.click(...(await spot(page, 'mage', 0.47, 0.6)));
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(root).toHaveAttribute('data-effect', /.+/);
+  await expect(root).toHaveAttribute('data-pace', 'quiet', { timeout: 12000 });
+  await expect(root).not.toHaveAttribute('data-effect', /.+/);
+  const slow = await frames();
+  expect(slow).toBeGreaterThan(4); // it still snows
+  expect(slow).toBeLessThan(32);
+
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(root).not.toHaveAttribute('data-pace', /.+/);
+
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(root).toHaveAttribute('data-pace', 'quiet', { timeout: 12000 });
+  await page.mouse.click(...(await spot(page, 'tabby', 0.45, 0.4)));
+  await expect(root).toHaveAttribute('data-tabby', 'hop');
+  await expect(root).not.toHaveAttribute('data-pace', /.+/);
+});

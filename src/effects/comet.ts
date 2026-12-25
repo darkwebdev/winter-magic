@@ -36,6 +36,11 @@ export class Comet {
     return this.tail.length;
   }
 
+  /** Neither the snowflake nor any of its tail is in the picture. */
+  get gone(): boolean {
+    return this.state === 'away' && !this.tail.length;
+  }
+
   /** Someone is playing. With a place it flees from there, otherwise straight on. */
   startle(at?: { x: number; y: number }): void {
     this.wait = QUIET;

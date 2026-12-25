@@ -9,7 +9,7 @@ const RAINBOW = ['255,90,100', '255,170,70', '255,235,110', '110,240,140', '90,1
 
 /** The one way to light the bulbs; idle twinkle and every light effect use it. */
 export function lightBulbs(
-  f: Frame,
+  f: Pick<Frame, 'back' | 'layout'>,
   color: (i: number, ny: number) => string,
   level: (i: number, ny: number, nx: number) => number,
   size = 1,
@@ -23,7 +23,7 @@ export function lightBulbs(
   });
 }
 
-export function idleTwinkle(f: Frame): void {
+export function idleTwinkle(f: Pick<Frame, 'back' | 'layout' | 'time' | 'reduced'>): void {
   const speed = f.reduced ? 0.4 : 1;
   lightBulbs(f, () => WARM, (i) => 0.24 + 0.26 * Math.sin(f.time * speed * (0.9 + (i % 5) * 0.16) + i * 2.4));
   glow(f.back, f.layout.star.x, f.layout.star.y, f.layout.boxes.tree.w * 0.17, WARM, 0.32 + 0.08 * Math.sin(f.time * 0.9 * speed));

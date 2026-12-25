@@ -61,6 +61,11 @@ export class Balls {
     return s.kind;
   }
 
+  /** A ball is bursting or growing, or the canvas waits for a repaint. */
+  get changing(): boolean {
+    return this.dirty || this.slots.some((s) => s.age !== null);
+  }
+
   kindAt(i: number): number {
     return this.slots[i].kind;
   }

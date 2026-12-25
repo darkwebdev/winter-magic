@@ -37,6 +37,8 @@ export interface SceneElements {
 }
 
 const MAX_REACTIONS = 8;
+/** Milliseconds between frames while another window or app has the focus. */
+const QUIET_FRAME = 80;
 
 /** Runs the whole scene from one animation clock. */
 export class SceneEngine {
@@ -58,6 +60,9 @@ export class SceneEngine {
   private layout: SceneLayout | null = null;
   private ctx: { aurora: Ctx; back: Ctx; front: Ctx; balls: Ctx };
   private raf = 0;
+  private timer = 0;
+  /** Visible, but the person is busy elsewhere: only snow and tree lights move, at a few frames a second. */
+  private aside = false;
   private last = 0;
   private time = 0;
   private boost = 0;
@@ -108,6 +113,7 @@ export class SceneEngine {
     this.el.aurora.height = Math.round(layout.h * small);
     drawSky(this.el.sky.getContext('2d')!, layout);
     drawLand(this.el.land.getContext('2d')!, layout);
+    this.aurora.draw(this.ctx.aurora, layout, this.boost); // resizing wiped it, and the quiet scene does not repaint it
   }
 
   /** Also the entry point for keyboard and assistive technology. */
@@ -170,8 +176,7 @@ export class SceneEngine {
 
   dispose(): void {
     this.abort.abort();
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    this.halt();
     this.gestures.cancelAll();
     this.director.clear();
     this.reactions = [];
@@ -295,23 +300,74 @@ export class SceneEngine {
       this.audio.setHidden(hidden);
       if (hidden) {
         this.gestures.cancelAll();
-        cancelAnimationFrame(this.raf);
-        this.raf = 0;
+        this.halt();
       } else this.resume();
     };
     document.addEventListener('visibilitychange', () => seen(document.hidden), opt);
     // some phones only send these when switching apps or going back
     addEventListener('pagehide', () => seen(true), opt);
     addEventListener('pageshow', () => seen(document.hidden), opt);
+
+    addEventListener('blur', () => {
+      this.aside = true;
+      this.gestures.cancelAll();
+    }, opt);
+    // a touch counts as well, in case a browser forgets to report the focus
+    for (const type of ['focus', 'pointerdown', 'keydown'])
+      addEventListener(type, () => this.wake(), { ...opt, capture: true });
+  }
+
+  private halt(): void {
+    cancelAnimationFrame(this.raf);
+    clearTimeout(this.timer);
+    this.raf = this.timer = 0;
+  }
+
+  private wake(): void {
+    if (!this.aside) return;
+    this.aside = false;
+    this.halt();
+    this.resume();
   }
 
   private resume(): void {
-    if (this.raf || document.hidden) return;
+    if (this.raf || this.timer || document.hidden) return;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.tick);
   }
 
+  /** Everything that was going on has finished, so nothing freezes halfway. */
+  private settled(): boolean {
+    return this.director.activeId === null && this.director.leavingId === null && !this.reactions.length
+      && !this.starSpin.turning && !this.balls.changing && !this.trail.size && this.comet.gone && this.boost < 0.01;
+  }
+
+  private quietTick = (): void => {
+    this.timer = window.setTimeout(this.quietTick, QUIET_FRAME);
+    const now = performance.now();
+    this.time += Math.min(0.2, (now - this.last) / 1000);
+    this.last = now;
+    const l = this.layout;
+    if (!l) return;
+    const reduced = this.motion.matches;
+    const { back, front } = this.ctx;
+    back.clearRect(0, 0, l.w, l.h);
+    front.clearRect(0, 0, l.w, l.h);
+    shadow(back, l.boxes.tabby, 0.66, 0.6, 0.97);
+    this.balls.update(this.ctx.balls, 0, reduced); // only paints after a resize
+    idleTwinkle({ back, layout: l, time: this.time, reduced });
+    this.snow.draw(back, front, l, this.time, reduced);
+  };
+
   private tick = (now: number): void => {
+    const quiet = this.aside && this.settled();
+    if (quiet !== (this.el.root.dataset.pace === 'quiet')) this.note('pace', quiet ? 'quiet' : null);
+    if (quiet) {
+      this.raf = 0;
+      this.quietTick();
+      return;
+    }
+    if (this.aside) this.comet.startle(); // no visits while nobody is looking
     this.raf = requestAnimationFrame(this.tick);
     const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
     this.last = now;
