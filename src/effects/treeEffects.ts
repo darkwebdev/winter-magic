@@ -287,7 +287,7 @@ const auroraLink: EffectDef = {
 const BEAMS = ['255,214,110', '255,130,190', '120,200,255', '130,250,180', '200,150,255'];
 const FLIGHT = 0.5;
 
-/** Tapping the star itself: every one of its five points shoots a firework, twice around. */
+/** Tapping the star itself: it spins, and every one of its five points shoots a firework, twice around. */
 export const starFireworks: EffectDef = {
   id: 'star-fireworks',
   create(density, seed) {
@@ -296,7 +296,13 @@ export const starFireworks: EffectDef = {
     const shots = [0, 1].flatMap((round) => STAR_TIPS.map((_, i) => ({
       i, delay: 0.12 + round * 1.35 + i * 0.1, reach: (round ? 0.3 : 0.2) + r() * 0.05, size: 0.85 + r() * 0.3, turn: r() * TAU, rgb: BEAMS[(i + round * 2) % 5],
     })));
-    const jets = Array.from({ length: Math.round(75 * density) }, (_, j) => ({ i: j % 5, delay: r() * 2.4, fan: (r() - 0.5) * 0.45, d: 0.07 + r() * 0.12, size: 0.6 + r() * 0.7 }));
+    const jets = Array.from({ length: Math.round(95 * density) }, (_, j) => ({ i: j % 5, delay: r() * 3, fan: (r() - 0.5) * 0.45, d: 0.07 + r() * 0.12, size: 0.6 + r() * 0.7 }));
+    // how far the star had turned when each one left it
+    const left = new Map<object, number>();
+    const turnedAt = (thing: object, now: number) => {
+      if (!left.has(thing)) left.set(thing, now);
+      return left.get(thing)!;
+    };
     return {
       duration: 4.4,
       draw(f, age, k) {
@@ -304,14 +310,18 @@ export const starFireworks: EffectDef = {
         const calm = f.reduced ? 0.6 : 1;
         const tips = STAR_TIPS.map((p) => {
           const { x, y } = at(tree, p);
-          return { x, y, a: Math.atan2(y - middle.y, x - middle.x) };
+          return { x, y, a: Math.atan2(y - middle.y, x - middle.x), d: Math.hypot(x - middle.x, y - middle.y) };
         });
+        const turned = (i: number, by: number) => {
+          const { a, d } = tips[i];
+          return { x: middle.x + Math.cos(a + by) * d, y: middle.y + Math.sin(a + by) * d, a: a + by };
+        };
         glow(c, middle.x, middle.y, unit * 0.22, WARM, k * 0.75 * hump(age / 3.4, 0.08, 0.5));
         // glitter streaming out of the points
         for (const j of jets) {
           const t = (age - j.delay) / 0.75;
           if (t <= 0 || t >= 1) continue;
-          const tip = tips[j.i];
+          const tip = turned(j.i, turnedAt(j, f.starAngle));
           const d = unit * j.d * easeOut(t) * calm;
           sparkle(c, tip.x + Math.cos(tip.a + j.fan) * d, tip.y + Math.sin(tip.a + j.fan) * d + t * t * unit * 0.035,
             unit * 0.017 * j.size, BEAMS[j.i], k * hump(t, 0.08, 0.5));
@@ -320,6 +330,9 @@ export const starFireworks: EffectDef = {
           const fly = (age - s.delay) / FLIGHT;
           if (fly <= 0) continue;
           const tip = tips[s.i];
+          // from whichever point is passing by, so the bursts stay evenly spread
+          const by = turnedAt(s, f.starAngle);
+          const from = turned(s.i, by - Math.round(by / (TAU / 5)) * (TAU / 5));
           const R = unit * 0.13 * s.size * calm;
           // the star may stand close to the edge, so bursts stay inside the picture
           const x = Math.min(w - R * 0.6, Math.max(R * 0.6, tip.x + Math.cos(tip.a) * unit * s.reach * calm));
@@ -327,7 +340,7 @@ export const starFireworks: EffectDef = {
           if (fly < 1) {
             for (let j = 0; j < 7; j++) {
               const e = easeOut(fly - j * 0.05);
-              if (e > 0) sparkle(c, lerp(tip.x, x, e), lerp(tip.y, y, e), unit * 0.024 * (1 - j / 8), s.rgb, k);
+              if (e > 0) sparkle(c, lerp(from.x, x, e), lerp(from.y, y, e), unit * 0.024 * (1 - j / 8), s.rgb, k);
             }
             continue;
           }

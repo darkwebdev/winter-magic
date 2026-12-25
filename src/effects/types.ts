@@ -13,6 +13,8 @@ export interface Frame {
   aurora: Aurora;
   tree: HTMLImageElement;
   balls: Balls;
+  /** How far the star has turned, in radians. */
+  starAngle: number;
   time: number;
   reduced: boolean;
   /** 0..1 loudness of the song, or null when no song is playing. */

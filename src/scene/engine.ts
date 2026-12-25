@@ -1,4 +1,5 @@
 import { AudioManager } from '../audio/audioManager';
+import { StarSpin } from './starSpin';
 import { Comet } from '../effects/comet';
 import { BALL_KINDS, Balls } from './balls';
 import { Aurora, SHAPES } from '../effects/aurora';
@@ -64,11 +65,13 @@ export class SceneEngine {
   private seed = 1;
   private hop: Animation | null = null;
   private readonly balls: Balls;
+  private readonly starSpin: StarSpin;
 
   /** `onPerch` must move Tabby's elements before it returns, so the hop starts without a flicker. */
   constructor(private readonly el: SceneElements, private readonly onPerch: (perch: Perch) => void, onMusic: (on: boolean) => void) {
     this.audio.onMusic = onMusic;
     this.balls = new Balls(el.treeArt);
+    this.starSpin = new StarSpin(el.treeArt, el.sprites.tree);
     this.ctx = {
       aurora: el.aurora.getContext('2d')!,
       back: el.back.getContext('2d')!,
@@ -120,6 +123,7 @@ export class SceneEngine {
         break;
       case 'tree': {
         if (at && this.layout && hitsStar(this.layout.boxes.tree, at.x, at.y)) {
+          this.starSpin.spin(this.motion.matches);
           this.playLarge(starFireworks, 'star-burst');
           break;
         }
@@ -130,7 +134,7 @@ export class SceneEngine {
         }
         const def = this.festive.next();
         this.playLarge(def, 'tree');
-        if (def.id === 'snow-shake') this.move('tree', 'shake');
+        if (def.id === 'snow-shake' && !this.starSpin.turning) this.move('tree', 'shake');
         break;
       }
       case 'princess': {
@@ -321,9 +325,10 @@ export class SceneEngine {
     back.clearRect(0, 0, l.w, l.h);
     front.clearRect(0, 0, l.w, l.h);
 
+    this.starSpin.update(dt, reduced);
     this.boostTarget = 0;
     const frame: Frame = {
-      back, front, layout: l, aurora: this.aurora, tree, balls: this.balls, time: this.time, reduced,
+      back, front, layout: l, aurora: this.aurora, tree, balls: this.balls, starAngle: this.starSpin.angle, time: this.time, reduced,
       music: this.audio.level(),
       boostAurora: (v) => { this.boostTarget = Math.max(this.boostTarget, v); },
     };
@@ -334,6 +339,8 @@ export class SceneEngine {
     shadow(back, { ...tabby, x: tabby.x + air.x }, 0.66 * (1 - lift * 0.5), 0.6 * (1 - lift), 0.97);
 
     this.balls.update(this.ctx.balls, dt, reduced);
+    this.starSpin.draw(back, l);
+    if (this.starSpin.turning !== (this.el.root.dataset.star === 'turning')) this.note('star', this.starSpin.turning ? 'turning' : null);
     idleTwinkle(frame);
     this.director.update(dt);
     this.director.draw(frame);

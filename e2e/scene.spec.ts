@@ -211,8 +211,12 @@ test('a tapped tree ball bursts and a new one grows; the rest of the tree still 
   expect((await painted())[3]).toBe(255);
   await page.mouse.click(...(await spot(page, 'tree', 0.5, 0.08)));
   await expect(root).toHaveAttribute('data-effect', 'star-fireworks');
+  await expect(root).toHaveAttribute('data-star', 'turning');
   await page.mouse.click(...(await spot(page, 'tree', 0.47, 0.95)));
   await expect(root).not.toHaveAttribute('data-effect', 'star-fireworks');
+  // it always comes to rest upright, as the painted star
+  await expect(root).not.toHaveAttribute('data-star', /.+/, { timeout: 7000 });
+  expect(await page.locator('[data-sprite=tree]').evaluate((el) => el.style.clipPath)).toBe('');
   expect(problems).toEqual([]);
 });
 
