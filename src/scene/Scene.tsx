@@ -26,7 +26,7 @@ export function Scene() {
   const root = useRef<HTMLElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   const canvases = useRef<Record<string, HTMLCanvasElement | null>>({});
-  const sprites = useRef<Partial<Record<SpriteKey, HTMLImageElement | null>>>({});
+  const sprites = useRef<Partial<Record<SpriteKey, HTMLElement | null>>>({});
   const engine = useRef<SceneEngine | null>(null);
   const [base, setBase] = useState<SceneLayout | null>(null);
   const [perch, setPerch] = useState<Perch | null>(null);
@@ -49,13 +49,19 @@ export function Scene() {
 
   useEffect(() => {
     const c = canvases.current;
-    const s = sprites.current as Record<SpriteKey, HTMLImageElement>;
+    const s = sprites.current as Record<SpriteKey, HTMLElement>;
+    const images = (Object.keys(SPRITES) as SpriteKey[]).map((key) => {
+      const img = new Image();
+      img.src = spriteUrl(key);
+      return [key, img] as const;
+    });
     const e = new SceneEngine({
       root: root.current!, sky: c.sky!, aurora: c.aurora!, land: c.land!, back: c.back!, front: c.front!, sprites: s,
+      treeArt: images.find(([key]) => key === 'tree')![1],
     }, (p) => flushSync(() => setPerch(p)));
     engine.current = e;
     let live = true;
-    void Promise.allSettled(Object.values(s).map((img) => img.decode())).then(() => { if (live) setReady(true); });
+    void Promise.allSettled(images.map(([, img]) => img.decode())).then(() => { if (live) setReady(true); });
     return () => {
       live = false;
       engine.current = null;
@@ -70,18 +76,14 @@ export function Scene() {
   const canvas = (name: string) => (
     <canvas key={name} aria-hidden="true" ref={(el) => { canvases.current[name] = el; }} />
   );
+  // backgrounds, not <img>: phones offer to search or save any image element on a long press
   const sprite = (key: SpriteKey) => (
-    <img
+    <div
       key={key}
       className="sprite"
-      src={spriteUrl(key)}
-      width={SPRITES[key].width}
-      height={SPRITES[key].height}
-      alt=""
-      draggable={false}
       data-sprite={key}
       ref={(el) => { sprites.current[key] = el; }}
-      style={layout ? boxStyle(layout.boxes[key]) : undefined}
+      style={{ backgroundImage: `url("${spriteUrl(key)}")`, ...(layout && boxStyle(layout.boxes[key])) }}
     />
   );
 

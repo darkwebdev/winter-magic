@@ -25,7 +25,9 @@ export interface SceneElements {
   land: HTMLCanvasElement;
   back: HTMLCanvasElement;
   front: HTMLCanvasElement;
-  sprites: Record<SpriteKey, HTMLImageElement>;
+  sprites: Record<SpriteKey, HTMLElement>;
+  /** The tree picture itself, for effects that repaint parts of it. */
+  treeArt: HTMLImageElement;
 }
 
 const MAX_REACTIONS = 8;
@@ -236,8 +238,8 @@ export class SceneEngine {
     }, opt);
     root.addEventListener('pointercancel', (e) => this.gestures.cancel(e.pointerId), opt);
     root.addEventListener('contextmenu', (e) => e.preventDefault(), opt);
-    // iOS Safari still offers pinch zoom and scroll bounce without these
-    for (const type of ['touchmove', 'gesturestart'])
+    // stops the phone's own long-press search, text selection, pinch zoom and scroll bounce
+    for (const type of ['touchstart', 'touchmove', 'gesturestart', 'selectstart', 'dragstart'])
       root.addEventListener(type, (e) => e.preventDefault(), { ...opt, passive: false });
     document.addEventListener('visibilitychange', () => {
       this.audio.setHidden(document.hidden);
@@ -261,7 +263,7 @@ export class SceneEngine {
     this.last = now;
     this.time += dt;
     const l = this.layout;
-    const tree = this.el.sprites.tree;
+    const tree = this.el.treeArt;
     if (!l || !tree.naturalWidth) return;
 
     const reduced = this.motion.matches;

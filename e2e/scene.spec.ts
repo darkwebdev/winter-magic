@@ -134,3 +134,29 @@ test('Tabby hops aside, stays there, and can be tapped again', async ({ page }) 
     expect(target.x).toBeCloseTo(xs[i + 1], 0);
   }
 });
+
+test('a long press never opens the phone search or save menu', async ({ browser }) => {
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await open(page);
+  expect(await page.locator('img').count()).toBe(0);
+  await page.evaluate(() => {
+    const w = window as unknown as { leaks: string[] };
+    w.leaks = [];
+    for (const type of ['touchstart', 'contextmenu', 'selectstart'])
+      window.addEventListener(type, (e) => { if (!e.defaultPrevented) w.leaks.push(type); });
+  });
+  const cdp = await ctx.newCDPSession(page);
+  for (const key of ['mage', 'tabby']) {
+    const [x, y] = await spot(page, key, 0.45, 0.5);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await page.waitForTimeout(900);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+  expect(await page.evaluate(() => (window as unknown as { leaks: string[] }).leaks)).toEqual([]);
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+  // a slow press still counts as a tap
+  await expect(scene(page)).toHaveAttribute('data-effect', /.+/);
+  await expect(scene(page)).toHaveAttribute('data-tabby', 'meow');
+  await ctx.close();
+});
