@@ -1,21 +1,25 @@
+import { existsSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
+import { MAGE_SPELLS } from '../src/effects/mageSpells';
 import { AudioManager, type AudioDeps } from '../src/audio/audioManager';
 
 function setup(play: () => Promise<void>) {
-  const music = { play: vi.fn(play), pause: vi.fn(), loop: false, volume: 1 };
+  const music = { play: vi.fn(play), pause: vi.fn(), loop: false, volume: 1, currentTime: 0 };
   const node = { connect: vi.fn((n: unknown) => n) };
   const starts = vi.fn();
+  const fades = vi.fn();
+  const sources: { playbackRate: { value: number } }[] = [];
   let loud = false;
   const ctx = {
     state: 'running', destination: {}, resume: async () => {}, suspend: async () => {}, close: async () => {},
     createAnalyser: () => ({ ...node, fftSize: 0, frequencyBinCount: 128, getByteFrequencyData: (a: Uint8Array) => a.fill((loud = !loud) ? 220 : 120) }),
-    createMediaElementSource: () => node, createGain: () => ({ ...node, gain: { value: 1 } }),
-    createBufferSource: () => ({ ...node, start: starts, stop: vi.fn() }), decodeAudioData: async () => ({}),
+    createMediaElementSource: () => node, createGain: () => ({ ...node, gain: { value: 1, setTargetAtTime: fades } }), currentTime: 0,
+    createBufferSource: () => { const src = { ...node, start: starts, stop: vi.fn(), playbackRate: { value: 1 } }; sources.push(src); return src; }, decodeAudioData: async () => ({}),
   };
   const deps = {
     createMusic: vi.fn(() => music), createContext: vi.fn(() => ctx), load: vi.fn(async () => new ArrayBuffer(1)),
   };
-  return { music, deps, starts, typed: deps as unknown as AudioDeps };
+  return { music, deps, starts, fades, sources, typed: deps as unknown as AudioDeps };
 }
 const settle = () => new Promise((r) => setTimeout(r));
 
@@ -58,4 +62,31 @@ it('stays quiet when an effect fails to load', async () => {
   const a = new AudioManager(['sfx/meow.mp3'], '/b/', s.typed);
   a.unlock(); a.play('meow'); await settle();
   expect(s.starts).not.toHaveBeenCalled();
+});
+
+it('falls back to a shared sound, and never stacks two large ones', async () => {
+  const s = setup(async () => {});
+  const a = new AudioManager(['sfx/tree.mp3', 'sfx/star-burst.mp3'], '/b/', s.typed);
+  a.unlock(); a.playLarge('rainbow', 'tree'); await settle();
+  expect(s.starts).toHaveBeenCalledTimes(1);
+  expect(s.fades).not.toHaveBeenCalled();
+  a.playLarge('star-burst', 'tree'); await settle();
+  expect(s.starts).toHaveBeenCalledTimes(2);
+  expect(s.fades).toHaveBeenCalledTimes(1);
+});
+
+it('follows the song when it changes key', async () => {
+  const s = setup(async () => {});
+  const a = new AudioManager(['song.mp3', 'sfx/tree.mp3'], '/b/', s.typed);
+  a.unlock(); await settle();
+  a.play('tree'); await settle();
+  s.music.currentTime = 150;
+  a.play('tree'); await settle();
+  expect(s.sources.map((x) => x.playbackRate.value)).toEqual([1, 2 ** (1 / 12)]);
+});
+
+it('has a real sound for every spell, tree effect and character', () => {
+  const has = (n: string) => existsSync(`public/audio/sfx/${n}.mp3`);
+  for (const d of MAGE_SPELLS) expect(has(d.id), d.id).toBe(true);
+  for (const n of ['tree', 'giggle', 'meow', 'purr', 'aurora']) expect(has(n), n).toBe(true);
 });

@@ -1,6 +1,6 @@
 # Winter Magic — implementation plan
 
-**Status:** The scene is live with its song at https://darkwebdev.github.io/winter-magic/ (M0–M3, most of M5). Outstanding: approved backdrop, sound effects, real-device testing. This plan is implementation-harness agnostic: any developer, coding assistant, or agent may follow it. No proprietary agent tooling, session context, or model-specific prompt is required.
+**Status:** The scene is live with its song at https://darkwebdev.github.io/winter-magic/ (M0–M3, most of M5). Outstanding: approved backdrop, real-device testing. This plan is implementation-harness agnostic: any developer, coding assistant, or agent may follow it. No proprietary agent tooling, session context, or model-specific prompt is required.
 
 ## Goal and scope
 

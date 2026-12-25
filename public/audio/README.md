@@ -1,10 +1,10 @@
-# Audio slots
+# Audio
 
-Everything here is optional. The build lists the files that exist, and the scene stays silent for the rest.
-Add only approved recordings, with no personal names in the file, its metadata or its lyrics.
+- `song.mp3` starts on the first touch and loops
+- `sfx/<spell>.mp3` one for each mage spell
+- `sfx/tree.mp3` for the tree, with its own `snow-shake`, `star-burst` and `gift-surprise`
+- `sfx/giggle.mp3`, `sfx/meow.mp3`, `sfx/aurora.mp3` play once per tap; `sfx/purr.mp3` loops while Tabby is stroked
 
-- `song.mp3` starts on the first tap and loops
-- `sfx/cast.mp3`, `sfx/tree.mp3`, `sfx/giggle.mp3`, `sfx/meow.mp3`, `sfx/aurora.mp3` play once per tap
-- `sfx/purr.mp3` loops while Tabby is stroked
-
-`.m4a`, `.ogg` and `.wav` work too. Rebuild after adding a file.
+The sound effects are original, synthesized by `tools/make_sfx.py`. To use a recording instead, replace the file under
+the same name. Everything is optional: the build lists the files that exist, and the scene is silent for the rest.
+Remove all tags from new files, and never include names or lyrics as text.

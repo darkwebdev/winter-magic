@@ -1,8 +1,13 @@
-/** Slots an authorized recording may fill; see public/audio/README.md. */
-export type Sfx = 'cast' | 'tree' | 'giggle' | 'meow' | 'purr' | 'aurora';
 
 const MUSIC_VOLUME = 0.55;
-const SFX_VOLUME = 0.3;
+const SFX_VOLUME = 0.4;
+/** The song climbs a semitone here (seconds); the chimes, tuned to its opening key, follow. */
+const SONG_KEY_CHANGE = 138;
+const SEMITONE = 2 ** (1 / 12);
+/** A sound that is still loading this long after its tap would only confuse. */
+const TOO_LATE_MS = 1200;
+
+interface Voice { src: AudioBufferSourceNode; gain: GainNode }
 /** Roughly the drums and bass. */
 const BASS_BINS = 4;
 
@@ -35,9 +40,11 @@ export class AudioManager {
   private low = 255;
   private high = 0;
   private beat = 0;
-  private buffers = new Map<Sfx, Promise<AudioBuffer | null>>();
-  private purrSource: AudioBufferSourceNode | null = null;
+  private buffers = new Map<string, Promise<AudioBuffer | null>>();
+  private purr: Voice | null = null;
+  private large: Voice | null = null;
   private purring = false;
+  private largeTurn = 0;
 
   constructor(
     private readonly files: readonly string[],
@@ -48,7 +55,9 @@ export class AudioManager {
   /** Call from every tap: the song starts once, and a blocked start is retried on the next tap. */
   unlock(): void {
     if (this.files.length === 0) return;
+    const first = !this.ctx;
     this.openContext();
+    if (first) for (const f of this.files) if (f.startsWith('sfx/')) void this.buffer(f.slice(4).replace(/\.\w+$/, ''));
     const song = this.files.find((f) => /^song\.\w+$/.test(f));
     if (!song || this.musicState !== 'idle') return;
     this.musicState = 'starting';
@@ -67,22 +76,34 @@ export class AudioManager {
     }
   }
 
-  play(name: Sfx): void {
-    void this.buffer(name)?.then((buf) => { if (buf) this.source(buf).start(); });
+  /** Plays a sound from sfx/, or the fallback when it has no recording of its own. */
+  play(name: string, fallback = name): void {
+    this.start(this.has(name) ? name : fallback, () => {});
+  }
+
+  /** Like play, but only one at a time: it fades out the previous large effect's sound. */
+  playLarge(name: string, fallback = name): void {
+    this.fade(this.large);
+    this.large = null;
+    const turn = ++this.largeTurn;
+    this.start(this.has(name) ? name : fallback, (voice) => {
+      if (turn === this.largeTurn) this.large = voice;
+      else this.fade(voice);
+    });
   }
 
   setPurring(on: boolean): void {
     this.purring = on;
     if (!on) {
-      this.purrSource?.stop();
-      this.purrSource = null;
+      this.fade(this.purr);
+      this.purr = null;
       return;
     }
     void this.buffer('purr')?.then((buf) => {
-      if (!buf || !this.purring || this.purrSource) return;
-      this.purrSource = this.source(buf);
-      this.purrSource.loop = true;
-      this.purrSource.start();
+      if (!buf || !this.purring || this.purr) return;
+      this.purr = this.voice(buf);
+      this.purr.src.loop = true;
+      this.purr.src.start();
     });
   }
 
@@ -151,7 +172,30 @@ export class AudioManager {
     gain.connect(this.ctx.destination);
   }
 
-  private buffer(name: Sfx): Promise<AudioBuffer | null> | null {
+  private has(name: string): boolean {
+    return this.files.some((f) => f.startsWith(`sfx/${name}.`));
+  }
+
+  private start(name: string, started: (voice: Voice) => void): void {
+    const asked = Date.now();
+    void this.buffer(name)?.then((buf) => {
+      if (!buf || !this.ctx || Date.now() - asked > TOO_LATE_MS) return;
+      const voice = this.voice(buf);
+      if (this.musicState === 'playing' && this.music && this.music.currentTime > SONG_KEY_CHANGE)
+        voice.src.playbackRate.value = SEMITONE;
+      voice.src.start();
+      started(voice);
+    });
+  }
+
+  private fade(voice: Voice | null): void {
+    if (!voice || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    voice.gain.gain.setTargetAtTime(0, now, 0.05);
+    voice.src.stop(now + 0.3);
+  }
+
+  private buffer(name: string): Promise<AudioBuffer | null> | null {
     const ctx = this.ctx;
     const file = this.files.find((f) => f.startsWith(`sfx/${name}.`));
     if (!ctx || !file) return null;
@@ -163,13 +207,13 @@ export class AudioManager {
     return p;
   }
 
-  private source(buf: AudioBuffer): AudioBufferSourceNode {
+  private voice(buf: AudioBuffer): Voice {
     const ctx = this.ctx!;
     const src = ctx.createBufferSource();
     const gain = ctx.createGain();
     gain.gain.value = SFX_VOLUME;
     src.buffer = buf;
     src.connect(gain).connect(ctx.destination);
-    return src;
+    return { src, gain };
   }
 }

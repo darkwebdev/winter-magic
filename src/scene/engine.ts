@@ -100,16 +100,14 @@ export class SceneEngine {
     this.audio.unlock();
     switch (target) {
       case 'mage':
-        this.playLarge(this.spells.next());
+        this.playLarge(this.spells.next(), 'christmas-enchantment');
         this.react(castGlow());
         this.move('mage', 'cast');
-        this.audio.play('cast');
         break;
       case 'tree': {
         const def = this.festive.next();
-        this.playLarge(def);
+        this.playLarge(def, 'tree');
         if (def.id === 'snow-shake') this.move('tree', 'shake');
-        this.audio.play('tree');
         break;
       }
       case 'princess': {
@@ -153,11 +151,12 @@ export class SceneEngine {
     return pickSprite(seen, x, y) ?? (this.aurora.hit(this.layout, x, y) ? 'aurora' : 'open');
   }
 
-  private playLarge(def: EffectDef): void {
+  private playLarge(def: EffectDef, fallbackSound: string): void {
     const density = this.motion.matches ? 0.4 : this.compact ? 0.75 : 1;
     const effect = makeEffect(def, density, this.seed++);
     effect.start?.(this.aurora);
     this.director.play(effect);
+    this.audio.playLarge(def.id, fallbackSound);
     this.note('effect', def.id);
   }
 
