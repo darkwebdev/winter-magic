@@ -12,10 +12,28 @@ Start with the [implementation plan](PLAN.md) — a harness-agnostic sequence of
 
 See [AGENTS.md](AGENTS.md) for the complete implementation requirements, spell lists, mobile composition, animation, audio and acceptance criteria.
 
+## Development
+
+```bash
+npm ci
+npm run dev        # local server at /winter-magic/
+npm test           # unit tests
+npm run test:e2e   # browser tests against the production build (uses installed Chrome)
+npm run build      # type-check and build to dist/
+```
+
+- `src/scene/` layout, silhouettes, backdrop and the single animation clock
+- `src/effects/` mage spells, tree effects, aurora, snow, reactions
+- `src/interactions/` gestures and shuffle bags
+- `src/audio/` optional sound; drop approved files into [public/audio/](public/audio/README.md)
+- `tools/prepare_assets.py` rebuilds the runtime sprites, touch shapes and anchors from `assets/`
+
+The snowy backdrop is temporary and drawn in code (`src/scene/backdrop.ts`) until approved background art exists.
+
 ## Deployment
 
 - Use React, TypeScript and Vite (or a comparably lightweight static approach).
-- Deploy the production build to GitHub Pages through GitHub Actions. Configure Vite's base path for the project site (e.g. `/winter-magic/`), or use relative asset URLs.
+- Deploy the production build to GitHub Pages through GitHub Actions. Configure Vite's base path for the project site (`/winter-magic/`). The workflow is `.github/workflows/pages.yml` and runs on pushes to `main`.
 - In the repository's Settings → Pages, select GitHub Actions as the source when the deployment workflow is ready.
 - Expected site address: https://darkwebdev.github.io/winter-magic/ (not deployed yet).
 

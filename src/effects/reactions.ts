@@ -1,0 +1,137 @@
+import type { SpriteKey } from '../scene/sprites';
+import { MOUTH } from '../scene/sprites';
+import { at, type SceneLayout } from '../scene/layout';
+import { easeOut, flake, glow, heart, hump, sparkle, star, TAU, type Ctx } from './draw';
+import { rng } from './rng';
+
+/** A small effect that belongs to one character and may overlap with anything. */
+export interface Reaction {
+  duration: number;
+  draw(c: Ctx, l: SceneLayout, age: number, reduced: boolean): void;
+}
+
+type Kind = 'heart' | 'star' | 'sparkle';
+const PINKS = ['#ff7fae', '#ffb3cf', '#ff9ad5'];
+const GOLDS = ['#ffd75e', '#fff0b0', '#ffc2dd'];
+
+/** Particles rising around a character's head and shoulders, starting beside the face, not on it. */
+function burst(key: SpriteKey, kinds: Kind[], count: number, seed: number): Reaction {
+  const r = rng(seed);
+  const bits = Array.from({ length: count }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    return { side, spread: 0.32 + r() * 0.4, rise: 0.25 + r() * 0.45, y: 0.12 + r() * 0.3, delay: r() * 0.45, size: 0.7 + r() * 0.7, kind: kinds[i % kinds.length], tilt: (r() - 0.5) * 0.9, v: i };
+  });
+  return {
+    duration: 1.9,
+    draw(c, l, age, reduced) {
+      const b = l.boxes[key];
+      for (const p of bits) {
+        const t = (age - p.delay) / 1.4;
+        if (t <= 0 || t >= 1) continue;
+        const x = b.x + b.w * (0.5 + p.side * (0.3 + p.spread * easeOut(t) * (reduced ? 0.3 : 1)));
+        const y = b.y + b.h * (p.y - p.rise * easeOut(t) * (reduced ? 0.3 : 1));
+        const size = l.unit * 0.024 * p.size;
+        const alpha = hump(t, 0.12, 0.45);
+        if (p.kind === 'heart') heart(c, x, y, size, PINKS[p.v % 3], alpha, p.tilt);
+        else if (p.kind === 'star') star(c, x, y, size, GOLDS[p.v % 3], alpha, p.tilt + t);
+        else sparkle(c, x, y, size * 1.1, '255,190,225', alpha, p.tilt);
+      }
+    },
+  };
+}
+
+function ring(key: SpriteKey, seed: number): Reaction {
+  const r = rng(seed);
+  const spins = Array.from({ length: 14 }, () => r());
+  return {
+    duration: 1.5,
+    draw(c, l, age, reduced) {
+      const b = l.boxes[key];
+      const t = age / 1.5;
+      spins.forEach((s, i) => {
+        const a = (i / spins.length) * TAU;
+        const d = b.h * (0.5 + 0.16 * easeOut(t) * (reduced ? 0.3 : 1));
+        const x = b.x + b.w / 2 + Math.cos(a) * d * 0.85;
+        const y = b.y + b.h * 0.45 + Math.sin(a) * d;
+        if (i % 2) star(c, x, y, l.unit * 0.02 * (0.7 + s * 0.6), GOLDS[i % 3], hump(t, 0.15, 0.5), a);
+        else flake(c, x, y, l.unit * 0.022 * (0.7 + s * 0.6), i, hump(t, 0.15, 0.5), a);
+      });
+    },
+  };
+}
+
+/** Little sound arcs beside the muzzle, so the meow reads even in silence. */
+function meowArcs(): Reaction {
+  return {
+    duration: 0.9,
+    draw(c, l, age) {
+      const b = l.boxes.tabby;
+      const m = at(b, MOUTH.tabby);
+      c.strokeStyle = '#fff6dc';
+      c.lineCap = 'round';
+      c.lineWidth = Math.max(1.5, l.unit * 0.005);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          c.globalAlpha = hump((age - i * 0.1) / 0.65, 0.2, 0.5) * 0.9;
+          const mid = side > 0 ? 0 : Math.PI;
+          c.beginPath();
+          c.arc(m.x + side * b.w * 0.34, m.y, l.unit * (0.02 + i * 0.016), mid - 0.6, mid + 0.6);
+          c.stroke();
+        }
+      }
+      c.globalAlpha = 1;
+    },
+  };
+}
+
+export function castGlow(): Reaction {
+  return {
+    duration: 0.9,
+    draw(c, l, age) {
+      const t = age / 0.9;
+      const a = hump(t, 0.15, 0.6);
+      glow(c, l.hand.x, l.hand.y, l.unit * (0.06 + 0.07 * easeOut(t)), '170,220,255', a);
+      sparkle(c, l.hand.x, l.hand.y, l.unit * 0.06, '170,220,255', a, t * 0.8);
+    },
+  };
+}
+
+export type SpriteMove = 'bounce' | 'giggle' | 'surprise' | 'twirl' | 'cast' | 'shake' | 'meow' | 'purr';
+
+export interface CharacterReaction {
+  id: string;
+  move: SpriteMove;
+  create(seed: number): Reaction;
+}
+
+export const PRINCESS_REACTIONS: readonly CharacterReaction[] = [
+  { id: 'bounce', move: 'bounce', create: (s) => burst('princess', ['heart'], 12, s) },
+  { id: 'giggle', move: 'giggle', create: (s) => burst('princess', ['star', 'sparkle'], 14, s) },
+  { id: 'surprise', move: 'surprise', create: (s) => ring('princess', s) },
+  { id: 'twirl', move: 'twirl', create: (s) => burst('princess', ['heart', 'star', 'sparkle'], 15, s) },
+];
+
+export const TABBY_MEOW: CharacterReaction = { id: 'meow', move: 'meow', create: meowArcs };
+export const TABBY_PURR: CharacterReaction = { id: 'purr', move: 'purr', create: (s) => burst('tabby', ['heart'], 4, s) };
+
+const MOVES: Record<SpriteMove, { frames: string[]; ms: number; loop?: boolean }> = {
+  bounce: { ms: 1050, frames: ['none', 'scale(1.06,.93)', 'translateY(-11%) scale(.97,1.04)', 'scale(1.05,.94)', 'translateY(-6%) scale(.98,1.03)', 'scale(1.02,.98)', 'none'] },
+  giggle: { ms: 1000, frames: ['none', 'rotate(-3deg)', 'rotate(3deg) scale(1.02,.98)', 'rotate(-3deg)', 'rotate(2.5deg) scale(1.02,.98)', 'rotate(-1.5deg)', 'none'] },
+  surprise: { ms: 900, frames: ['none', 'scale(1.09,.88)', 'translateY(-14%) scale(.94,1.08)', 'translateY(-12%) scale(.96,1.05)', 'scale(1.05,.95)', 'none'] },
+  twirl: { ms: 1150, frames: ['none', 'translateY(-3%) rotate(-6deg)', 'translateY(-7%) rotate(6deg)', 'translateY(-7%) rotate(-5deg)', 'translateY(-2%) rotate(3deg)', 'none'] },
+  cast: { ms: 700, frames: ['none', 'rotate(-1.4deg) scale(1.005,.99)', 'rotate(1.8deg) scale(1,1.015)', 'none'] },
+  shake: { ms: 900, frames: ['none', 'rotate(-1.3deg)', 'rotate(1.3deg)', 'rotate(-1deg)', 'rotate(.8deg)', 'rotate(-.4deg)', 'none'] },
+  meow: { ms: 520, frames: ['none', 'scale(1.03,.96)', 'translateY(-1.5%) scale(.985,1.035)', 'none'] },
+  purr: { ms: 260, loop: true, frames: ['none', 'translateX(.5%) scale(1.008,.996)', 'none', 'translateX(-.5%) scale(1.008,.996)', 'none'] },
+};
+
+/** Whole-sprite movement only: the artwork has no separate limbs, ears or tails. */
+export function moveSprite(el: HTMLElement, move: SpriteMove, reduced: boolean): Animation {
+  for (const a of el.getAnimations()) if (!(a instanceof CSSTransition)) a.cancel();
+  const { frames, ms, loop } = MOVES[move];
+  const calm = ['none', 'scale(1.012)', 'none'];
+  return el.animate(
+    (reduced ? calm : frames).map((transform) => ({ transform, easing: 'ease-in-out' })),
+    { duration: reduced ? 900 : ms, iterations: loop ? Infinity : 1 },
+  );
+}

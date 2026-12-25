@@ -1,0 +1,120 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const SIZES = [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1440, 900]] as const;
+const scene = (p: Page) => p.locator('.scene');
+
+async function open(page: Page) {
+  const problems: string[] = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+  page.on('response', (r) => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
+  await page.goto('./');
+  await expect(page.locator('.scene.ready')).toBeVisible();
+  return problems;
+}
+
+/** A point on the sprite, normalized to its box. */
+async function spot(page: Page, key: string, nx: number, ny: number) {
+  const b = (await page.locator(`[data-sprite=${key}]`).boundingBox())!;
+  return [b.x + b.width * nx, b.y + b.height * ny] as const;
+}
+
+for (const [width, height] of SIZES) {
+  test(`every object reacts at ${width}x${height} with no overflow`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const problems = await open(page);
+    const root = scene(page);
+
+    await page.mouse.click(...(await spot(page, 'mage', 0.47, 0.27)));
+    const spell = await root.getAttribute('data-effect');
+    expect(spell).toBeTruthy();
+    await page.mouse.click(...(await spot(page, 'tree', 0.5, 0.08)));
+    await expect(root).not.toHaveAttribute('data-effect', spell!);
+    await page.mouse.click(...(await spot(page, 'princess', 0.45, 0.3)));
+    await expect(root).toHaveAttribute('data-princess', /.+/);
+    await page.mouse.click(...(await spot(page, 'tabby', 0.45, 0.4)));
+    await expect(root).toHaveAttribute('data-tabby', 'meow');
+
+    // the ribbon moves, so sweep down the open sky until it answers
+    for (let y = 0.02; y < 0.5 && !(await root.getAttribute('data-aurora')); y += 0.05)
+      await page.mouse.click(width * 0.85, height * y);
+    await expect(root).toHaveAttribute('data-aurora', /\d/);
+
+    const overflow = await page.evaluate(() => {
+      const d = document.documentElement;
+      return [d.scrollWidth - innerWidth, d.scrollHeight - innerHeight];
+    });
+    expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+  });
+}
+
+test('the mage deals eight spells, then the scene returns to idle', async ({ page }) => {
+  await open(page);
+  const seen = new Set<string | null>();
+  for (let i = 0; i < 8; i++) {
+    await page.mouse.click(...(await spot(page, 'mage', 0.47, 0.6)));
+    seen.add(await scene(page).getAttribute('data-effect'));
+  }
+  expect(seen.size).toBe(8);
+  await expect(scene(page)).not.toHaveAttribute('data-effect', /.+/, { timeout: 9000 });
+});
+
+test('works from the keyboard with a visible focus ring', async ({ page }) => {
+  await open(page);
+  for (const [key, attr] of [['mage', 'effect'], ['princess', 'princess'], ['tabby', 'tabby'], ['tree', 'effect'], ['aurora', 'aurora']]) {
+    await page.keyboard.press('Tab');
+    const focused = page.locator(`[data-target=${key}]`);
+    await expect(focused).toBeFocused();
+    expect(await focused.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+    await page.keyboard.press('Enter');
+    await expect(scene(page)).toHaveAttribute(`data-${attr}`, /.+/);
+  }
+});
+
+test('two fingers: Tabby purrs while the mage casts', async ({ browser }) => {
+  const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await open(page);
+  const cdp = await ctx.newCDPSession(page);
+  const [tx, ty] = await spot(page, 'tabby', 0.4, 0.6);
+  const [mx, my] = await spot(page, 'mage', 0.47, 0.27);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: number[][]) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
+  await send('touchStart', [[1, tx, ty]]);
+  await send('touchMove', [[1, tx + 10, ty + 5]]);
+  await send('touchMove', [[1, tx + 25, ty + 8]]);
+  await expect(scene(page)).toHaveAttribute('data-tabby', 'purr');
+  await send('touchStart', [[1, tx + 25, ty + 8], [2, mx, my]]);
+  // touchEnd names the finger being lifted; the first one stays down
+  await send('touchEnd', [[2, mx, my]]);
+  await expect(scene(page)).toHaveAttribute('data-effect', /.+/);
+  const purring = () => page.locator('[data-sprite=tabby]').evaluate((el) =>
+    el.getAnimations().some((a) => a.effect?.getTiming().iterations === Infinity));
+  expect(await purring()).toBe(true);
+  await send('touchEnd', []);
+  await expect.poll(purring).toBe(false);
+  await ctx.close();
+});
+
+test('reduced motion keeps every reaction but calms sprite movement', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const problems = await open(page);
+  await page.mouse.click(...(await spot(page, 'princess', 0.45, 0.3)));
+  const frames = await page.locator('[data-sprite=princess]').evaluate((el) =>
+    el.getAnimations().flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().map((k) => k.transform)));
+  expect(frames).toContain('scale(1.012)');
+  await page.mouse.click(...(await spot(page, 'mage', 0.47, 0.27)));
+  await expect(scene(page)).toHaveAttribute('data-effect', /.+/);
+  expect(problems).toEqual([]);
+});
+
+test('re-lays out on rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(async () => {
+    const b = (await page.locator('[data-sprite=princess]').boundingBox())!;
+    return b.y >= 0 && b.y + b.height <= 390 && b.x + b.width <= 844;
+  }).toBe(true);
+});

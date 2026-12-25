@@ -1,0 +1,109 @@
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import type { Target } from '../interactions/gestures';
+import { SceneEngine } from './engine';
+import { computeLayout, type Box, type SceneLayout } from './layout';
+import { SPRITES, spriteUrl, type SpriteKey } from './sprites';
+
+const LABELS: [Exclude<Target, 'open'>, string][] = [
+  ['mage', 'Ice Mage: cast a spell'],
+  ['princess', 'Winter Princess: say hello'],
+  ['tabby', 'Tabby the cat: make a meow'],
+  ['tree', 'Christmas tree: light it up'],
+  ['aurora', 'Northern lights: change the colors'],
+];
+
+const boxStyle = (b: Box): CSSProperties => ({ left: b.x, top: b.y, width: b.w, height: b.h });
+
+/** Where the aurora's keyboard focus ring sits. */
+function auroraBox(l: SceneLayout): Box {
+  const r = l.sky.r;
+  return { x: l.sky.x - r, y: Math.max(8, l.sky.y - r * 0.8), w: Math.min(r * 2, l.w - 8 - l.sky.x + r), h: r * 1.5 };
+}
+
+export function Scene() {
+  const root = useRef<HTMLElement>(null);
+  const probe = useRef<HTMLDivElement>(null);
+  const canvases = useRef<Record<string, HTMLCanvasElement | null>>({});
+  const sprites = useRef<Partial<Record<SpriteKey, HTMLImageElement | null>>>({});
+  const engine = useRef<SceneEngine | null>(null);
+  const [layout, setLayout] = useState<SceneLayout | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const s = getComputedStyle(probe.current!);
+      setLayout(computeLayout(root.current!.clientWidth, root.current!.clientHeight, {
+        top: parseFloat(s.paddingTop), right: parseFloat(s.paddingRight),
+        bottom: parseFloat(s.paddingBottom), left: parseFloat(s.paddingLeft),
+      }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(root.current!);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const c = canvases.current;
+    const s = sprites.current as Record<SpriteKey, HTMLImageElement>;
+    const e = new SceneEngine({
+      root: root.current!, sky: c.sky!, aurora: c.aurora!, land: c.land!, back: c.back!, front: c.front!, sprites: s,
+    });
+    engine.current = e;
+    let live = true;
+    void Promise.allSettled(Object.values(s).map((img) => img.decode())).then(() => { if (live) setReady(true); });
+    return () => {
+      live = false;
+      engine.current = null;
+      e.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (layout) engine.current?.setLayout(layout);
+  }, [layout]);
+
+  const canvas = (name: string) => (
+    <canvas key={name} aria-hidden="true" ref={(el) => { canvases.current[name] = el; }} />
+  );
+  const sprite = (key: SpriteKey) => (
+    <img
+      key={key}
+      className="sprite"
+      src={spriteUrl(key)}
+      width={SPRITES[key].width}
+      height={SPRITES[key].height}
+      alt=""
+      draggable={false}
+      data-sprite={key}
+      ref={(el) => { sprites.current[key] = el; }}
+      style={layout ? boxStyle(layout.boxes[key]) : undefined}
+    />
+  );
+
+  return (
+    <main ref={root} className={ready ? 'scene ready' : 'scene'} aria-label="Winter Magic">
+      <div ref={probe} className="safe-probe" />
+      {canvas('sky')}
+      {canvas('aurora')}
+      {canvas('land')}
+      {sprite('tree')}
+      {canvas('back')}
+      {sprite('mage')}
+      {sprite('princess')}
+      {sprite('tabby')}
+      {canvas('front')}
+      {layout && LABELS.map(([target, label]) => (
+        <button
+          key={target}
+          type="button"
+          className="hotspot"
+          aria-label={label}
+          data-target={target}
+          style={boxStyle(target === 'aurora' ? auroraBox(layout) : layout.boxes[target])}
+          onClick={() => engine.current?.tap(target)}
+        />
+      ))}
+    </main>
+  );
+}
