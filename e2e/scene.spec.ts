@@ -276,3 +276,48 @@ test('the corner button pauses and resumes the music by touch', async ({ browser
   expect(problems).toEqual([]);
   await context.close();
 });
+
+test('an open copy updates itself when returned to, but never while someone plays', async ({ page }) => {
+  let live = '';
+  let slow = 0;
+  let loads = 0;
+  // the server's page, renamed to a newer build once `live` is set
+  await page.route(/\/winter-magic\/$/, async (route) => {
+    const res = await route.fetch();
+    const html = await res.text();
+    if (route.request().isNavigationRequest()) loads++;
+    else await new Promise((r) => setTimeout(r, slow));
+    await route.fulfill({ response: res, body: live ? html.replace(/(name="build" content=")[^"]+/, `$1${live}`) : html });
+  });
+  const comeBack = async () => {
+    const answered = page.waitForResponse((r) => /\/winter-magic\/$/.test(r.url()) && !r.request().isNavigationRequest());
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    return answered;
+  };
+  const build = () => page.locator('meta[name=build]').getAttribute('content');
+  const problems = await open(page);
+  expect(await build()).toMatch(/.+/);
+
+  await comeBack();
+  await page.waitForTimeout(300);
+  expect(loads).toBe(1);
+
+  // a tap while it is still looking keeps the page
+  live = 'newer-1';
+  slow = 500;
+  const answer = comeBack();
+  await page.waitForTimeout(100);
+  await page.mouse.click(...(await spot(page, 'tabby', 0.45, 0.4)));
+  await answer;
+  await page.waitForTimeout(300);
+  expect(loads).toBe(1);
+
+  slow = 0;
+  await comeBack().catch(() => {});
+  await expect.poll(() => loads).toBe(2);
+  await expect(page.locator('.scene.ready')).toBeVisible();
+  expect(await build()).toBe('newer-1');
+  await page.waitForTimeout(500);
+  expect(loads).toBe(2);
+  expect(problems).toEqual([]);
+});
