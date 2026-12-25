@@ -52,19 +52,24 @@ function wide(w: number, h: number, safe: Insets): SceneLayout {
   const base = h - safe.bottom * 0.5;
   // 0 on 4:3 screens, 1 on 16:9, a little more on long phones
   const s = clamp((contentW / unit - 1.36) / 0.42, 0, 1.6);
-  const X = (narrow: number, spread: number, big: number) => x0 + lerp(narrow + spread * s, big, k) * unit;
+  const X = (roomy: number, big: number) => x0 + lerp(roomy, big, k) * unit;
   const size = {
     tree: lerp(0.8, 0.92, k), mage: lerp(0.54, 0.62, k), tabby: lerp(0.33, 0.42, k), princess: lerp(0.42, 0.55, k),
   };
   const c = contentW / unit;
   const treeX = c - 0.03 - 0.92 * aspect('tree');
   const mageRight = 0.02 + 0.62 * aspect('mage');
+  // with enough height the princess stands beside the tree; squarer screens let her overlap its edge
+  const mageL = 0.02 + 0.03 * s;
+  const princessL = 1.06 + 0.43 * s;
+  const treeL = Math.max(0.745, princessL - 0.57);
+  const tabbyL = Math.max(0.53, (mageL + 0.54 * aspect('mage') + treeL - 0.33 * aspect('tabby')) / 2);
 
   const boxes = {
-    tree: place('tree', size.tree * unit, X(0.745, 0.41, treeX), base - lerp(0.13, 0.055, k) * unit),
-    mage: place('mage', size.mage * unit, X(0.02, 0.03, 0.02), base - lerp(0.065, 0.045, k) * unit),
-    tabby: place('tabby', size.tabby * unit, X(0.56, 0.2, (mageRight + treeX - 0.42 * aspect('tabby')) / 2), base - 0.03 * unit),
-    princess: place('princess', size.princess * unit, X(1.06, 0.37, c - 0.01 - 0.55 * aspect('princess')), base - lerp(0.05, 0.035, k) * unit),
+    tree: place('tree', size.tree * unit, X(treeL, treeX), base - lerp(0.13, 0.055, k) * unit),
+    mage: place('mage', size.mage * unit, X(mageL, 0.02), base - lerp(0.065, 0.045, k) * unit),
+    tabby: place('tabby', size.tabby * unit, X(tabbyL, (mageRight + treeX - 0.42 * aspect('tabby')) / 2), base - 0.03 * unit),
+    princess: place('princess', size.princess * unit, X(princessL, c - 0.01 - 0.55 * aspect('princess')), base - lerp(0.05, 0.035, k) * unit),
   };
   const hand = at(boxes.mage, HAND);
   const star = at(boxes.tree, STAR);

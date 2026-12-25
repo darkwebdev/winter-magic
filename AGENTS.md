@@ -14,7 +14,7 @@ Build an immersive, playful, mobile-first winter Christmas scene using original 
 ## Layout and accessibility
 - Full viewport (use dynamic viewport units with fallback); no scrolling or required rotation. Support iPhone/iPad and desktop, both portrait and landscape, safe areas and resizing.
 - Full screen without any button: the first tap does it on Android; on iPhone and iPad, where the browser does not allow that, opening the site from the Home Screen does.
-- Wide: mage left, tree right, princess in front of the tree, tabby on the open snow between, ample sky around extended hand.
+- Wide: mage left, tree right, princess beside the tree on its right (in front of its edge on phones and squarer screens), tabby on the open snow between mage and tree, ample sky around extended hand.
 - Tall: mage upper-left with room to cast, tree upper-right and a little lower so its narrow tip is level with her hand, princess and tabby foreground at staggered heights. Reposition layers rather than shrinking/cropping the entire wide reference. Never crop faces, ears, tree star or hands; avoid overlap stealing hit targets.
 - Independent accessible, keyboard-operable controls with invisible visual chrome and meaningful aria labels; preserve visible focus for keyboard accessibility when needed, but no permanent UI. Generous touch targets, Pointer Events for simultaneous interaction and petting/drawing, no hover dependency. Respect reduced motion and avoid strobing.
 - Ambient/canvas layers have pointer-events:none unless intentionally interactive. Each target should receive the correct pointer even with overlapping bounding boxes; use shape-aware hit areas if needed.
