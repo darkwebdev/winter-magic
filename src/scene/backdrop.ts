@@ -93,7 +93,7 @@ function drift(ctx: Ctx, l: SceneLayout, y: number, amp: number, phase: number, 
   ctx.fill();
 }
 
-function shadow(ctx: Ctx, b: Box, spread: number, alpha: number, footY = 0.985): void {
+export function shadow(ctx: Ctx, b: Box, spread: number, alpha: number, footY = 0.985): void {
   ctx.save();
   ctx.translate(b.x + b.w * 0.5, b.y + b.h * footY);
   ctx.scale(1, 0.17);
@@ -151,7 +151,6 @@ export function drawLand(ctx: Ctx, l: SceneLayout): void {
 
   shadow(ctx, l.boxes.mage, 0.6, 0.55, 0.97);
   shadow(ctx, l.boxes.princess, 0.55, 0.5);
-  shadow(ctx, l.boxes.tabby, 0.66, 0.6, 0.97);
 
   drift(ctx, l, l.h - 0.012 * u, 0.012 * u, 3.1, '#f1f5ff', '#c6d5fc');
 }

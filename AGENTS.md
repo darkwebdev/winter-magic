@@ -34,7 +34,7 @@ Christmas tree: full tree tappable; shuffled effects without repetition: rainbow
 
 Winter Princess: randomized small reactions such as excited bounce, giggle, heart/star particles, playful surprise. No spoken dialogue. Use whole-sprite squash/bounce only until alternate poses exist.
 
-Tabby: tap to meow with subtle sprite movement; stroke to purr; keep serious facial expression. Ear/tail/antler motion requires actual separate layers or alternate poses; do not fake articulation by distorting face. Use gentle whole-sprite movement as initial fallback.
+Tabby: tap to meow with a bouncy hop that lands a little to a random side, where he stays; stroke to purr; keep serious facial expression. Ear/tail/antler motion requires actual separate layers or alternate poses; do not fake articulation by distorting face. Use gentle whole-sprite movement as initial fallback.
 
 Aurora: tap sky ribbon to change colors or flow with smooth transitions. Aurora and snow should never overwhelm faces.
 

@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Target } from '../interactions/gestures';
+import { flushSync } from 'react-dom';
 import { SceneEngine } from './engine';
 import { computeLayout, type Box, type SceneLayout } from './layout';
 import { SPRITES, spriteUrl, type SpriteKey } from './sprites';
+import { placeTabby, type Perch } from './tabby';
 
 const LABELS: [Exclude<Target, 'open'>, string][] = [
   ['mage', 'Ice Mage: cast a spell'],
@@ -26,13 +28,15 @@ export function Scene() {
   const canvases = useRef<Record<string, HTMLCanvasElement | null>>({});
   const sprites = useRef<Partial<Record<SpriteKey, HTMLImageElement | null>>>({});
   const engine = useRef<SceneEngine | null>(null);
-  const [layout, setLayout] = useState<SceneLayout | null>(null);
+  const [base, setBase] = useState<SceneLayout | null>(null);
+  const [perch, setPerch] = useState<Perch | null>(null);
+  const layout = useMemo(() => base && placeTabby(base, perch), [base, perch]);
   const [ready, setReady] = useState(false);
 
   useLayoutEffect(() => {
     const measure = () => {
       const s = getComputedStyle(probe.current!);
-      setLayout(computeLayout(root.current!.clientWidth, root.current!.clientHeight, {
+      setBase(computeLayout(root.current!.clientWidth, root.current!.clientHeight, {
         top: parseFloat(s.paddingTop), right: parseFloat(s.paddingRight),
         bottom: parseFloat(s.paddingBottom), left: parseFloat(s.paddingLeft),
       }));
@@ -48,7 +52,7 @@ export function Scene() {
     const s = sprites.current as Record<SpriteKey, HTMLImageElement>;
     const e = new SceneEngine({
       root: root.current!, sky: c.sky!, aurora: c.aurora!, land: c.land!, back: c.back!, front: c.front!, sprites: s,
-    });
+    }, (p) => flushSync(() => setPerch(p)));
     engine.current = e;
     let live = true;
     void Promise.allSettled(Object.values(s).map((img) => img.decode())).then(() => { if (live) setReady(true); });

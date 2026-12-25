@@ -16,6 +16,8 @@ export interface SceneLayout {
   star: XY;
   /** Centre and radius of the largest open patch of sky. */
   sky: XY & { r: number };
+  /** How far left and right Tabby's left edge may go when he hops. */
+  tabbyRange: [number, number];
   /** Clear snow for the temporary gift. */
   gift: XY;
   /** Where the temporary ice arch stands. */
@@ -58,6 +60,7 @@ function wide(w: number, h: number, safe: Insets): SceneLayout {
     w, h, tall: false, unit, boxes, hand,
     horizon: base - 0.3 * unit,
     star: at(boxes.tree, STAR),
+    tabbyRange: [boxes.mage.x + boxes.mage.w + 0.01 * unit, boxes.princess.x - boxes.tabby.w * 0.88],
     gift: { x: boxes.tree.x + 0.22 * boxes.tree.w, y: boxes.tree.y + boxes.tree.h * 1.03 },
     sky: { x: (hand.x + w - safe.right) / 2, y: base - 0.74 * unit, r: 0.19 * unit },
     arch: { x: (boxes.tabby.x + boxes.princess.x + boxes.princess.w) / 2, y: base - 0.2 * unit, r: 0.27 * unit },
@@ -88,6 +91,7 @@ function tall(w: number, h: number, safe: Insets): SceneLayout {
     w, h, tall: true, unit, boxes, star,
     hand: at(boxes.mage, HAND),
     horizon: h * 0.6,
+    tabbyRange: [x0 + 0.02 * contentW, boxes.princess.x - boxes.tabby.w * 1.02],
     gift: { x: (boxes.tabby.x + boxes.tabby.w + boxes.princess.x) / 2, y: boxes.princess.y + boxes.princess.h },
     sky: { x: star.x + skyW * 0.56, y: skyTop + skyH * 0.5, r: Math.min(skyW * 0.34, skyH * 0.4) },
     arch: { x: boxes.tabby.x + boxes.tabby.w * 0.5, y: boxes.tabby.y + boxes.tabby.h * 0.9, r: 0.24 * unit },

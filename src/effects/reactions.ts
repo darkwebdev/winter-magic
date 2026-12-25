@@ -60,13 +60,19 @@ function ring(key: SpriteKey, seed: number): Reaction {
   };
 }
 
-/** Little sound arcs beside the muzzle, so the meow reads even in silence. */
+/** A puff of snow at his paws and little sound arcs, so the landing and meow read even in silence. */
 function meowArcs(): Reaction {
   return {
     duration: 0.9,
     draw(c, l, age) {
       const b = l.boxes.tabby;
       const m = at(b, MOUTH.tabby);
+      for (let i = 0; i < 10; i++) {
+        const side = i % 2 ? 1 : -1;
+        const out = easeOut(age / 0.7) * (0.25 + (i % 5) * 0.07);
+        glow(c, b.x + b.w * (0.5 + side * (0.25 + out)), b.y + b.h * (0.97 - Math.sin(Math.min(1, age / 0.7) * Math.PI) * 0.03 * (1 + (i % 3))),
+          l.unit * (0.012 + (i % 3) * 0.004), '240,247,255', hump(age / 0.7, 0.1, 0.6));
+      }
       c.strokeStyle = '#fff6dc';
       c.lineCap = 'round';
       c.lineWidth = Math.max(1.5, l.unit * 0.005);
@@ -96,7 +102,7 @@ export function castGlow(): Reaction {
   };
 }
 
-export type SpriteMove = 'bounce' | 'giggle' | 'surprise' | 'twirl' | 'cast' | 'shake' | 'meow' | 'purr';
+export type SpriteMove = 'bounce' | 'giggle' | 'surprise' | 'twirl' | 'cast' | 'shake' | 'purr';
 
 export interface CharacterReaction {
   id: string;
@@ -111,7 +117,7 @@ export const PRINCESS_REACTIONS: readonly CharacterReaction[] = [
   { id: 'twirl', move: 'twirl', create: (s) => burst('princess', ['heart', 'star', 'sparkle'], 15, s) },
 ];
 
-export const TABBY_MEOW: CharacterReaction = { id: 'meow', move: 'meow', create: meowArcs };
+export const tabbyMeow = meowArcs;
 export const TABBY_PURR: CharacterReaction = { id: 'purr', move: 'purr', create: (s) => burst('tabby', ['heart'], 4, s) };
 
 const MOVES: Record<SpriteMove, { frames: string[]; ms: number; loop?: boolean }> = {
@@ -121,7 +127,6 @@ const MOVES: Record<SpriteMove, { frames: string[]; ms: number; loop?: boolean }
   twirl: { ms: 1150, frames: ['none', 'translateY(-3%) rotate(-6deg)', 'translateY(-7%) rotate(6deg)', 'translateY(-7%) rotate(-5deg)', 'translateY(-2%) rotate(3deg)', 'none'] },
   cast: { ms: 700, frames: ['none', 'rotate(-1.4deg) scale(1.005,.99)', 'rotate(1.8deg) scale(1,1.015)', 'none'] },
   shake: { ms: 900, frames: ['none', 'rotate(-1.3deg)', 'rotate(1.3deg)', 'rotate(-1deg)', 'rotate(.8deg)', 'rotate(-.4deg)', 'none'] },
-  meow: { ms: 520, frames: ['none', 'scale(1.03,.96)', 'translateY(-1.5%) scale(.985,1.035)', 'none'] },
   purr: { ms: 260, loop: true, frames: ['none', 'translateX(.5%) scale(1.008,.996)', 'none', 'translateX(-.5%) scale(1.008,.996)', 'none'] },
 };
 
@@ -134,4 +139,28 @@ export function moveSprite(el: HTMLElement, move: SpriteMove, reduced: boolean):
     (reduced ? calm : frames).map((transform) => ({ transform, easing: 'ease-in-out' })),
     { duration: reduced ? 900 : ms, iterations: loop ? Infinity : 1 },
   );
+}
+
+/** When the paws touch down, in seconds; the meow and snow puff wait for it. */
+export const HOP_LANDS = 0.46;
+
+/** Leaps in from an offset (where the sprite was) and settles at its new resting place. */
+export function hopSprite(el: HTMLElement, from: { x: number; y: number }, height: number, reduced: boolean): Animation {
+  for (const a of el.getAnimations()) if (!(a instanceof CSSTransition)) a.cancel();
+  if (reduced) {
+    return el.animate([{ transform: `translate(${from.x}px, ${from.y}px)` }, { transform: 'none' }], { duration: 600, easing: 'ease-in-out' });
+  }
+  const lean = from.x > 0 ? -5 : 5;
+  const at = (k: number, y: number, rest: string) => `translate(${from.x * k}px, ${y}px) ${rest}`;
+  const ms = 820;
+  const land = (HOP_LANDS * 1000) / ms;
+  return el.animate([
+    { offset: 0, transform: at(1, from.y, 'rotate(0deg) scale(1,1)'), easing: 'ease-out' },
+    { offset: 0.12, transform: at(1, from.y * 0.7, 'rotate(0deg) scale(1.07,.9)'), easing: 'cubic-bezier(.2,.6,.5,1)' },
+    { offset: (0.12 + land) / 2, transform: at(0.5, -height, `rotate(${lean}deg) scale(.96,1.06)`), easing: 'cubic-bezier(.5,0,.8,.4)' },
+    { offset: land, transform: at(0, 0, 'rotate(0deg) scale(.98,1.03)'), easing: 'ease-out' },
+    { offset: land + 0.12, transform: at(0, 0, 'rotate(0deg) scale(1.08,.9)'), easing: 'ease-in-out' },
+    { offset: land + 0.26, transform: at(0, -height * 0.08, 'rotate(0deg) scale(.985,1.03)'), easing: 'ease-in-out' },
+    { offset: 1, transform: at(0, 0, 'rotate(0deg) scale(1,1)') },
+  ], { duration: ms });
 }

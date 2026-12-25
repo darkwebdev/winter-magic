@@ -118,3 +118,19 @@ test('re-lays out on rotation', async ({ page }) => {
     return b.y >= 0 && b.y + b.height <= 390 && b.x + b.width <= 844;
   }).toBe(true);
 });
+
+test('Tabby hops aside, stays there, and can be tapped again', async ({ page }) => {
+  await open(page);
+  const tabby = page.locator('[data-sprite=tabby]');
+  const resting = () => tabby.evaluate((el) => parseFloat(el.style.left));
+  const xs = [await resting()];
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.click(...(await spot(page, 'tabby', 0.45, 0.4)));
+    await expect.poll(() => tabby.evaluate((el) => el.getAnimations().length)).toBe(0);
+    xs.push(await resting());
+    expect(Math.abs(xs[i + 1] - xs[i])).toBeGreaterThan(20);
+    expect((await tabby.boundingBox())!.x).toBeCloseTo(xs[i + 1], 0);
+    const target = (await page.locator('[data-target=tabby]').boundingBox())!;
+    expect(target.x).toBeCloseTo(xs[i + 1], 0);
+  }
+});

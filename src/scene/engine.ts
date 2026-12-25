@@ -4,7 +4,7 @@ import type { Ctx } from '../effects/draw';
 import { EffectDirector } from '../effects/director';
 import { MAGE_SPELLS } from '../effects/mageSpells';
 import {
-  castGlow, moveSprite, PRINCESS_REACTIONS, TABBY_MEOW, TABBY_PURR, type Reaction, type SpriteMove,
+  castGlow, HOP_LANDS, hopSprite, moveSprite, PRINCESS_REACTIONS, tabbyMeow, TABBY_PURR, type Reaction, type SpriteMove,
 } from '../effects/reactions';
 import { Snow } from '../effects/snow';
 import { IceTrail } from '../effects/trail';
@@ -12,10 +12,11 @@ import { idleTwinkle, TREE_EFFECTS } from '../effects/treeEffects';
 import { makeEffect, type EffectDef, type Frame } from '../effects/types';
 import { GestureTracker, type Target } from '../interactions/gestures';
 import { ShuffleBag } from '../interactions/shuffleBag';
-import { drawLand, drawSky } from './backdrop';
+import { drawLand, drawSky, shadow } from './backdrop';
 import { pickSprite } from './hitTest';
 import type { SceneLayout } from './layout';
 import type { SpriteKey } from './sprites';
+import { nextPerch, placeTabby, type Perch } from './tabby';
 
 export interface SceneElements {
   root: HTMLElement;
@@ -53,8 +54,10 @@ export class SceneEngine {
   private boost = 0;
   private boostTarget = 0;
   private seed = 1;
+  private hop: Animation | null = null;
 
-  constructor(private readonly el: SceneElements) {
+  /** `onPerch` must move Tabby's elements before it returns, so the hop starts without a flicker. */
+  constructor(private readonly el: SceneElements, private readonly onPerch: (perch: Perch) => void) {
     this.ctx = {
       aurora: el.aurora.getContext('2d')!,
       back: el.back.getContext('2d')!,
@@ -73,7 +76,9 @@ export class SceneEngine {
   }
 
   setLayout(layout: SceneLayout): void {
+    const sameScene = this.layout?.boxes.tree === layout.boxes.tree;
     this.layout = layout;
+    if (sameScene) return; // only Tabby moved
     const dpr = Math.min(window.devicePixelRatio || 1, this.compact ? 1.75 : 2);
     for (const c of [this.el.sky, this.el.land, this.el.back, this.el.front]) {
       c.width = Math.round(layout.w * dpr);
@@ -114,8 +119,7 @@ export class SceneEngine {
         break;
       }
       case 'tabby':
-        this.react(TABBY_MEOW.create(this.seed++));
-        this.move('tabby', TABBY_MEOW.move);
+        this.hopTabby();
         this.audio.play('meow');
         this.note('tabby', 'meow');
         break;
@@ -140,7 +144,11 @@ export class SceneEngine {
 
   private targetAt(x: number, y: number): Target {
     if (!this.layout) return 'open';
-    return pickSprite(this.layout, x, y) ?? (this.aurora.hit(this.layout, x, y) ? 'aurora' : 'open');
+    const { x: dx, y: dy } = this.tabbyOffset();
+    const { tabby } = this.layout.boxes;
+    // follow him through the air, so quick taps still land on the cat you see
+    const seen = { ...this.layout, boxes: { ...this.layout.boxes, tabby: { ...tabby, x: tabby.x + dx, y: tabby.y + dy } } };
+    return pickSprite(seen, x, y) ?? (this.aurora.hit(this.layout, x, y) ? 'aurora' : 'open');
   }
 
   private playLarge(def: EffectDef): void {
@@ -151,9 +159,30 @@ export class SceneEngine {
     this.note('effect', def.id);
   }
 
-  private react(r: Reaction): void {
-    this.reactions.push({ r, age: 0 });
+  private react(r: Reaction, delay = 0): void {
+    this.reactions.push({ r, age: -delay });
     if (this.reactions.length > MAX_REACTIONS) this.reactions.shift();
+  }
+
+  private hopTabby(): void {
+    const l = this.layout;
+    if (!l) return;
+    const reduced = this.motion.matches;
+    const air = this.tabbyOffset();
+    const perch = nextPerch(l);
+    const next = placeTabby(l, perch);
+    const from = { x: l.boxes.tabby.x + air.x - next.boxes.tabby.x, y: air.y };
+    this.layout = next;
+    this.onPerch(perch);
+    this.hop = hopSprite(this.el.sprites.tabby, from, l.boxes.tabby.h * 0.42, reduced);
+    this.react(tabbyMeow(), HOP_LANDS);
+  }
+
+  /** Where a running hop currently draws Tabby, relative to his resting place. */
+  private tabbyOffset(): { x: number; y: number } {
+    if (this.hop?.playState !== 'running') return { x: 0, y: 0 };
+    const m = new DOMMatrix(getComputedStyle(this.el.sprites.tabby).transform);
+    return { x: m.m41, y: m.m42 };
   }
 
   private move(key: SpriteKey, move: SpriteMove): Animation {
@@ -245,6 +274,11 @@ export class SceneEngine {
       boostAurora: (v) => { this.boostTarget = Math.max(this.boostTarget, v); },
     };
 
+    const air = this.tabbyOffset();
+    const { tabby } = l.boxes;
+    const lift = Math.min(1, -air.y / tabby.h);
+    shadow(back, { ...tabby, x: tabby.x + air.x }, 0.66 * (1 - lift * 0.5), 0.6 * (1 - lift), 0.97);
+
     idleTwinkle(frame);
     this.director.update(dt);
     this.director.draw(frame);
@@ -260,6 +294,6 @@ export class SceneEngine {
 
     for (const p of this.reactions) p.age += dt;
     this.reactions = this.reactions.filter((p) => p.age < p.r.duration);
-    for (const p of this.reactions) p.r.draw(front, l, p.age, reduced);
+    for (const p of this.reactions) if (p.age >= 0) p.r.draw(front, l, p.age, reduced);
   };
 }
