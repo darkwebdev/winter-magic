@@ -240,14 +240,18 @@ export class SceneEngine {
     // stops the phone's own long-press search, text selection, pinch zoom and scroll bounce
     for (const type of ['touchstart', 'touchmove', 'gesturestart', 'selectstart', 'dragstart'])
       root.addEventListener(type, (e) => e.preventDefault(), { ...opt, passive: false });
-    document.addEventListener('visibilitychange', () => {
-      this.audio.setHidden(document.hidden);
-      if (document.hidden) {
+    const seen = (hidden: boolean) => {
+      this.audio.setHidden(hidden);
+      if (hidden) {
         this.gestures.cancelAll();
         cancelAnimationFrame(this.raf);
         this.raf = 0;
       } else this.resume();
-    }, opt);
+    };
+    document.addEventListener('visibilitychange', () => seen(document.hidden), opt);
+    // some phones only send these when switching apps or going back
+    addEventListener('pagehide', () => seen(true), opt);
+    addEventListener('pageshow', () => seen(document.hidden), opt);
   }
 
   private resume(): void {

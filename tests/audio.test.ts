@@ -4,7 +4,8 @@ import { MAGE_SPELLS } from '../src/effects/mageSpells';
 import { AudioManager, type AudioDeps } from '../src/audio/audioManager';
 
 function setup(play: () => Promise<void>) {
-  const music = { play: vi.fn(play), pause: vi.fn(), loop: false, volume: 1, currentTime: 0 };
+  let onPlay = () => {};
+  const music = { play: vi.fn(play), pause: vi.fn(), addEventListener: (_: string, f: () => void) => { onPlay = f; }, loop: false, volume: 1, currentTime: 0 };
   const node = { connect: vi.fn((n: unknown) => n) };
   const starts = vi.fn();
   const fades = vi.fn();
@@ -19,7 +20,7 @@ function setup(play: () => Promise<void>) {
   const deps = {
     createMusic: vi.fn(() => music), createContext: vi.fn(() => ctx), load: vi.fn(async () => new ArrayBuffer(1)),
   };
-  return { music, deps, starts, fades, sources, typed: deps as unknown as AudioDeps };
+  return { music, mediaKey: () => onPlay(), deps, starts, fades, sources, typed: deps as unknown as AudioDeps };
 }
 const settle = () => new Promise((r) => setTimeout(r));
 
@@ -89,4 +90,30 @@ it('has a real sound for every spell, tree effect and character', () => {
   const has = (n: string) => existsSync(`public/audio/sfx/${n}.mp3`);
   for (const d of MAGE_SPELLS) expect(has(d.id), d.id).toBe(true);
   for (const n of ['tree', 'giggle', 'meow', 'purr', 'aurora']) expect(has(n), n).toBe(true);
+});
+
+it('is silent while the page is hidden and goes on afterwards', async () => {
+  const s = setup(async () => {});
+  const a = new AudioManager(['song.mp3', 'sfx/meow.mp3'], '/b/', s.typed);
+  a.unlock(); await settle();
+  s.mediaKey();
+  expect(s.music.pause).not.toHaveBeenCalled();
+  a.setHidden(true); a.setHidden(true);
+  expect(s.music.pause).toHaveBeenCalledTimes(1);
+  s.mediaKey();
+  expect(s.music.pause).toHaveBeenCalledTimes(2);
+  a.play('meow'); await settle();
+  expect(s.starts).not.toHaveBeenCalled();
+  a.setHidden(false);
+  expect(s.music.play).toHaveBeenCalledTimes(2);
+  expect(s.deps.createMusic).toHaveBeenCalledTimes(1);
+});
+
+it('does not start a song that finishes loading after the page was hidden', async () => {
+  const s = setup(async () => {});
+  const a = new AudioManager(['song.mp3'], '/b/', s.typed);
+  a.unlock(); a.setHidden(true); await settle();
+  expect(s.music.pause).toHaveBeenCalledTimes(2);
+  a.setHidden(false);
+  expect(s.music.play).toHaveBeenCalledTimes(2);
 });

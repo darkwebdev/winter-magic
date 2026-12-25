@@ -44,6 +44,7 @@ export class AudioManager {
   private purr: Voice | null = null;
   private large: Voice | null = null;
   private purring = false;
+  private hidden = false;
   private largeTurn = 0;
 
   constructor(
@@ -65,10 +66,15 @@ export class AudioManager {
       if (!this.music) {
         this.music = this.deps.createMusic(this.base + song);
         this.music.loop = true;
+        // lock-screen and headset buttons could otherwise restart it behind another page
+        this.music.addEventListener('play', () => { if (this.hidden) this.music?.pause(); });
         this.tapLevels(this.music);
       }
       this.music.play().then(
-        () => { this.musicState = 'playing'; },
+        () => {
+          this.musicState = 'playing';
+          if (this.hidden) this.music?.pause();
+        },
         () => { this.musicState = 'idle'; },
       );
     } catch {
@@ -123,7 +129,10 @@ export class AudioManager {
     return this.beat;
   }
 
+  /** Silence everything while the page is out of sight; the song later goes on from the same spot. */
   setHidden(hidden: boolean): void {
+    if (hidden === this.hidden) return;
+    this.hidden = hidden;
     if (hidden) {
       this.setPurring(false);
       this.music?.pause();
@@ -179,7 +188,7 @@ export class AudioManager {
   private start(name: string, started: (voice: Voice) => void): void {
     const asked = Date.now();
     void this.buffer(name)?.then((buf) => {
-      if (!buf || !this.ctx || Date.now() - asked > TOO_LATE_MS) return;
+      if (!buf || !this.ctx || this.hidden || Date.now() - asked > TOO_LATE_MS) return;
       const voice = this.voice(buf);
       if (this.musicState === 'playing' && this.music && this.music.currentTime > SONG_KEY_CHANGE)
         voice.src.playbackRate.value = SEMITONE;
