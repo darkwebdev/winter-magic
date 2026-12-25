@@ -15,6 +15,8 @@ export const SPRITES: Record<SpriteKey, SpriteMeta> = data;
 /** Anchors are normalized to the trimmed sprite. */
 export const HAND = data.mage.hand as Point;
 export const STAR = data.tree.star as Point;
+/** The star's five points, clockwise from the top. */
+export const STAR_TIPS: Point[] = [[0.499, 0.005], [0.598, 0.053], [0.568, 0.13], [0.434, 0.132], [0.402, 0.054]];
 export const BULBS = data.tree.bulbs as Point[];
 /** x, y, radius as a fraction of sprite width */
 export const ORNAMENTS = data.tree.ornaments as [number, number, number][];

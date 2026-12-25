@@ -1,5 +1,5 @@
 import { at, type Box } from '../scene/layout';
-import { BULBS, ORNAMENTS } from '../scene/sprites';
+import { BULBS, ORNAMENTS, STAR_TIPS } from '../scene/sprites';
 import { clamp01, easeBack, easeInOut, easeOut, flake, glow, hump, lerp, sparkle, star, TAU, type Ctx } from './draw';
 import { rng } from './rng';
 import type { EffectDef, Frame } from './types';
@@ -284,6 +284,71 @@ const auroraLink: EffectDef = {
 };
 
 /** The tree's own shuffle bag. */
+const BEAMS = ['255,214,110', '255,130,190', '120,200,255', '130,250,180', '200,150,255'];
+const FLIGHT = 0.5;
+
+/** Tapping the star itself: every one of its five points shoots a firework, twice around. */
+export const starFireworks: EffectDef = {
+  id: 'star-fireworks',
+  create(density, seed) {
+    const r = rng(seed);
+    const rays = Math.round(28 * Math.max(0.6, density));
+    const shots = [0, 1].flatMap((round) => STAR_TIPS.map((_, i) => ({
+      i, delay: 0.12 + round * 1.35 + i * 0.1, reach: (round ? 0.3 : 0.2) + r() * 0.05, size: 0.85 + r() * 0.3, turn: r() * TAU, rgb: BEAMS[(i + round * 2) % 5],
+    })));
+    const jets = Array.from({ length: Math.round(75 * density) }, (_, j) => ({ i: j % 5, delay: r() * 2.4, fan: (r() - 0.5) * 0.45, d: 0.07 + r() * 0.12, size: 0.6 + r() * 0.7 }));
+    return {
+      duration: 4.4,
+      draw(f, age, k) {
+        const { layout: { w, unit, star: middle, boxes: { tree } }, back: c } = f;
+        const calm = f.reduced ? 0.6 : 1;
+        const tips = STAR_TIPS.map((p) => {
+          const { x, y } = at(tree, p);
+          return { x, y, a: Math.atan2(y - middle.y, x - middle.x) };
+        });
+        glow(c, middle.x, middle.y, unit * 0.22, WARM, k * 0.75 * hump(age / 3.4, 0.08, 0.5));
+        // glitter streaming out of the points
+        for (const j of jets) {
+          const t = (age - j.delay) / 0.75;
+          if (t <= 0 || t >= 1) continue;
+          const tip = tips[j.i];
+          const d = unit * j.d * easeOut(t) * calm;
+          sparkle(c, tip.x + Math.cos(tip.a + j.fan) * d, tip.y + Math.sin(tip.a + j.fan) * d + t * t * unit * 0.035,
+            unit * 0.017 * j.size, BEAMS[j.i], k * hump(t, 0.08, 0.5));
+        }
+        for (const s of shots) {
+          const fly = (age - s.delay) / FLIGHT;
+          if (fly <= 0) continue;
+          const tip = tips[s.i];
+          const R = unit * 0.13 * s.size * calm;
+          // the star may stand close to the edge, so bursts stay inside the picture
+          const x = Math.min(w - R * 0.6, Math.max(R * 0.6, tip.x + Math.cos(tip.a) * unit * s.reach * calm));
+          const y = Math.max(R * 0.55, tip.y + Math.sin(tip.a) * unit * s.reach * calm);
+          if (fly < 1) {
+            for (let j = 0; j < 7; j++) {
+              const e = easeOut(fly - j * 0.05);
+              if (e > 0) sparkle(c, lerp(tip.x, x, e), lerp(tip.y, y, e), unit * 0.024 * (1 - j / 8), s.rgb, k);
+            }
+            continue;
+          }
+          const t = (age - s.delay - FLIGHT) / 1.35;
+          if (t >= 1) continue;
+          glow(c, x, y, R * (0.5 + 0.8 * easeOut(t * 2)), s.rgb, k * 0.6 * (1 - easeOut(t * 1.7)));
+          for (let j = 0; j < rays; j++) {
+            const a = s.turn + (j / rays) * TAU;
+            const alpha = k * hump(t, 0.03, 0.55);
+            for (let tail = 0; tail < 2; tail++) {
+              const d = R * (j % 2 ? 1 : 0.6) * easeOut(t * 1.4 - tail * 0.07);
+              sparkle(c, x + Math.cos(a) * d, y + Math.sin(a) * d + t * t * unit * 0.045,
+                unit * 0.02 * (1 - tail * 0.35), j % 3 ? s.rgb : '255,255,255', alpha * (1 - tail * 0.45), a);
+            }
+          }
+        }
+      },
+    };
+  },
+};
+
 export const TREE_EFFECTS: readonly EffectDef[] = [
   rainbow, spiral, shaken, starburst, ornaments, pulse, gift, auroraLink,
 ];

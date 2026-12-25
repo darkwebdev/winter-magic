@@ -9,12 +9,12 @@ import {
 } from '../effects/reactions';
 import { Snow } from '../effects/snow';
 import { IceTrail } from '../effects/trail';
-import { idleTwinkle, TREE_EFFECTS } from '../effects/treeEffects';
+import { idleTwinkle, starFireworks, TREE_EFFECTS } from '../effects/treeEffects';
 import { makeEffect, type EffectDef, type Frame } from '../effects/types';
 import { GestureTracker, type Target } from '../interactions/gestures';
 import { ShuffleBag } from '../interactions/shuffleBag';
 import { drawLand, drawSky, shadow } from './backdrop';
-import { pickSprite } from './hitTest';
+import { hitsStar, pickSprite } from './hitTest';
 import type { SceneLayout } from './layout';
 import type { SpriteKey } from './sprites';
 import { ORNAMENTS } from './sprites';
@@ -115,6 +115,10 @@ export class SceneEngine {
         this.move('mage', 'cast');
         break;
       case 'tree': {
+        if (at && this.layout && hitsStar(this.layout.boxes.tree, at.x, at.y)) {
+          this.playLarge(starFireworks, 'star-burst');
+          break;
+        }
         const ball = at && this.layout ? this.balls.hit(this.layout.boxes.tree, at.x, at.y) : null;
         if (ball !== null) {
           this.popBall(ball);

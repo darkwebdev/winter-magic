@@ -249,3 +249,15 @@ for i in range(12): c = T(.03); m.add(noise(.03, lambda x: 6200, .4) * env(c, .0
 d = .4; t = T(d); m.add(glide(note(0, 329.63) * 2 ** (1.0 * smooth(t, 0, d)), smooth(t, 0, .08) * (1 - smooth(t, .28, d)), ((1, 1), (2, .2))), .78, .22)
 for i, s in enumerate((8, 10)): m.add(bell(note(s), .6), 1.14 + .09 * i, .34, -.2 + .4 * i)
 save("ball-pop", m.reverb(.2))
+
+# --- the star's five points launch a rocket each, twice, in time with the picture ---
+m = Mix(4)
+for rnd in range(2):
+    for i, s in enumerate((5, 7, 8, 9, 10)):
+        at = .12 + rnd * 1.35 + i * .1; pan = (0, .6, .4, -.4, -.6)[i]; d = .46; t = T(d)
+        m.add(glide(note(s, 329.63) * 2 ** (.9 * t / d), smooth(t, 0, .05) * (1 - smooth(t, .2, d)), ((1, 1), (2, .15))), at, .16, pan)
+        c = T(.35); m.add(np.sin(2 * np.pi * np.cumsum(62 + 100 * np.exp(-c / .03)) / SR) * env(c, .003, .08), at + .5, .42, pan)
+        c = T(.25); m.add(noise(.25, lambda x: 1800, .9) * env(c, .002, .05), at + .5, .3, pan)
+        for j in range(5): m.add(bell(note(int(R.integers(6, 15))), .4), at + .53 + .06 * j, .18, np.clip(pan + R.uniform(-.3, .3), -1, 1))
+for s in (5, 8, 10, 13): m.add(bell(note(s), 1.3), 2.45, .22)
+save("star-fireworks", m.reverb(.3))
