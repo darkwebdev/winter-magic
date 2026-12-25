@@ -239,3 +239,13 @@ m = Mix(2.9)  # a little tune of our own
 for at, s, d in ((0, 5, .5), (.2, 7, .5), (.4, 8, .5), (.7, 7, .4), (.9, 5, .5), (1.2, 8, .5), (1.4, 9, .5), (1.6, 10, 1.1)):
     m.add(bell(note(s), d, .5), .05 + at, .42, -.15); m.add(pluck(note(s, 329.63), .5), .05 + at, .22, .2)
 save("princess-music", m.reverb(.3))
+
+# --- a tree ball bursts, and a new one grows in its place at .75 s (REGROW_AT in balls.ts) ---
+m = Mix(2)
+c = T(.16); m.add(np.sin(2 * np.pi * np.cumsum(140 + 420 * np.exp(-c / .018)) / SR) * env(c, .002, .04), .08, .75)
+m.add(noise(.12, lambda x: 2600, 1.0) * env(T(.12), .001, .018), .08, .8)
+for i in range(13): m.add(bell(note(int(R.integers(7, 16))), .3, 1.2), .1 + .04 * i + R.uniform(0, .03), .24 * (1 - i / 18), R.uniform(-.7, .7))
+for i in range(12): c = T(.03); m.add(noise(.03, lambda x: 6200, .4) * env(c, .001, .006), .2 + R.random() * .6, .35, R.uniform(-.6, .6))
+d = .4; t = T(d); m.add(glide(note(0, 329.63) * 2 ** (1.0 * smooth(t, 0, d)), smooth(t, 0, .08) * (1 - smooth(t, .28, d)), ((1, 1), (2, .2))), .78, .22)
+for i, s in enumerate((8, 10)): m.add(bell(note(s), .6), 1.14 + .09 * i, .34, -.2 + .4 * i)
+save("ball-pop", m.reverb(.2))

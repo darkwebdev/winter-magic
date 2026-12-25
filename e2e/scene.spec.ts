@@ -191,3 +191,23 @@ test('an Android tap fills the screen once, and the site can be installed', asyn
   for (const icon of icons) expect((await page.request.get(icon)).headers()['content-type']).toBe('image/png');
   await context.close();
 });
+
+test('a tapped tree ball bursts and a new one grows; the rest of the tree still does its magic', async ({ page }) => {
+  const problems = await open(page);
+  const root = scene(page);
+  const painted = () => page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('[data-sprite=tree] canvas')!;
+    const { data } = c.getContext('2d')!.getImageData(Math.round(c.width * 0.365), Math.round(c.height * 0.5), 1, 1);
+    return [...data];
+  });
+  expect((await painted())[3]).toBe(0);
+  const ball = await spot(page, 'tree', 0.3647, 0.4912);
+  await page.mouse.click(...ball);
+  await expect(root).toHaveAttribute('data-ball', '4');
+  await expect(root).not.toHaveAttribute('data-effect', /.+/);
+  await page.waitForTimeout(1900);
+  expect((await painted())[3]).toBe(255);
+  await page.mouse.click(...(await spot(page, 'tree', 0.5, 0.08)));
+  await expect(root).toHaveAttribute('data-effect', /.+/);
+  expect(problems).toEqual([]);
+});

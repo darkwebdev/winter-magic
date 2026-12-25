@@ -91,7 +91,7 @@ it('has a real sound for every spell, tree effect and character', () => {
   const has = (n: string) => existsSync(`public/audio/sfx/${n}.mp3`);
   for (const d of MAGE_SPELLS) expect(has(d.id), d.id).toBe(true);
   for (const j of PRINCESS_REACTIONS.slice(4)) expect(has(`princess-${j.id}`), j.id).toBe(true);
-  for (const n of ['tree', 'giggle', 'hop', 'purr', 'aurora']) expect(has(n), n).toBe(true);
+  for (const n of ['tree', 'ball-pop', 'giggle', 'hop', 'purr', 'aurora']) expect(has(n), n).toBe(true);
 });
 
 it('is silent while the page is hidden and goes on afterwards', async () => {

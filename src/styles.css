@@ -42,6 +42,7 @@ html, body, #root {
   transition: opacity 0.9s ease;
 }
 .ready .sprite { opacity: 1; }
+.sprite canvas { position: absolute; }
 
 /* Invisible semantic controls for keyboards and assistive technology. */
 .hotspot {

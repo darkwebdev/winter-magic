@@ -27,6 +27,15 @@ ORNAMENTS = [  # x, y, radius (fraction of width), measured by eye
     (.298, .771, .052), (.668, .829, .044),
 ]
 
+# The same balls fitted exactly on the 968x1300 runtime tree, in pixels, and a clean patch of branches.
+BALLS_PX = [
+    (491.9, 318.5, 50), (318.8, 458.2, 33.5), (557.9, 447.5, 34), (695.4, 487.6, 39.2),
+    (353, 638.6, 53.6), (499.9, 612.3, 33.2), (743.7, 694.2, 34.8), (217.2, 759.5, 45.6),
+    (647.8, 877.5, 50.6), (133.2, 856.4, 28), (490.9, 923.3, 44.8), (814.7, 977.3, 35.6),
+    (281, 1018.7, 50.6), (652.8, 1097.9, 41.2),
+]
+BRANCH_PX = (566, 968, 39)
+
 def find_bulbs(im):
     a = np.asarray(im).astype(float)
     r, g, b, al = (a[..., i] for i in range(4))
@@ -74,7 +83,10 @@ for key, name in NAMES.items():
         entry["mouth"] = norm(*MOUTH[key])
     if key == "tree":
         entry["star"] = norm(*STAR)
-        entry["ornaments"] = [norm(x, y) + [round(r * W / (x1 - x0), 4)] for x, y, r in ORNAMENTS]
+        assert (w, h) == (968, 1300), "refit BALLS_PX and BRANCH_PX to the new tree size"
+        runtime = lambda b: [round(b[0] / w, 4), round(b[1] / h, 4), round(b[2] / w, 4)]
+        entry["ornaments"] = [runtime(b) for b in BALLS_PX]
+        entry["branch"] = runtime(BRANCH_PX)
         entry["bulbs"] = [norm(x, y) for x, y in find_bulbs(im)]
     meta[key] = entry
     print(key, out.size, "components dropped", n - 1)

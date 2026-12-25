@@ -59,6 +59,7 @@ export function Scene() {
     const e = new SceneEngine({
       root: root.current!, sky: c.sky!, aurora: c.aurora!, land: c.land!, back: c.back!, front: c.front!, sprites: s,
       treeArt: images.find(([key]) => key === 'tree')![1],
+      balls: c.balls!,
     }, (p) => flushSync(() => setPerch(p)));
     engine.current = e;
     let live = true;
@@ -87,7 +88,9 @@ export function Scene() {
       data-sprite={key}
       ref={(el) => { sprites.current[key] = el; }}
       style={{ backgroundImage: `url("${spriteUrl(key)}")`, ...(layout && boxStyle(layout.boxes[key])) }}
-    />
+    >
+      {key === 'tree' && canvas('balls')}
+    </div>
   );
 
   return (

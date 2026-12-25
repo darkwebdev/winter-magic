@@ -18,6 +18,8 @@ export const STAR = data.tree.star as Point;
 export const BULBS = data.tree.bulbs as Point[];
 /** x, y, radius as a fraction of sprite width */
 export const ORNAMENTS = data.tree.ornaments as [number, number, number][];
+/** A round piece of plain branches, in the same units, used to cover a missing ball. */
+export const BRANCH = data.tree.branch as [number, number, number];
 export const MOUTH = { tabby: data.tabby.mouth as Point, princess: data.princess.mouth as Point };
 
 export const spriteUrl = (key: SpriteKey, base = import.meta.env.BASE_URL) => base + SPRITES[key].file;

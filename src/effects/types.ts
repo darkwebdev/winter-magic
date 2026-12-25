@@ -1,3 +1,4 @@
+import type { Balls } from '../scene/balls';
 import type { SceneLayout } from '../scene/layout';
 import type { Aurora } from './aurora';
 import type { Ctx } from './draw';
@@ -11,6 +12,7 @@ export interface Frame {
   layout: SceneLayout;
   aurora: Aurora;
   tree: HTMLImageElement;
+  balls: Balls;
   time: number;
   reduced: boolean;
   /** 0..1 loudness of the song, or null when no song is playing. */

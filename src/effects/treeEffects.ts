@@ -197,16 +197,11 @@ const ornaments: EffectDef = {
         const y = b.y + ny * b.h;
         const scale = 1 + 0.42 * hop;
         glow(c, x, y, r * 2.2, WARM, 0.55 * hop);
-        // a magnified copy of the painted ornament always covers the original beneath it
+        // a magnified copy of the ball always covers the one beneath it
         c.save();
         c.translate(x, y - r * 0.3 * hop);
         c.rotate(Math.sin(t * 5) * 0.16 * settle * k);
-        c.beginPath();
-        c.arc(0, 0, r * scale * 0.98, 0, TAU);
-        c.clip();
-        const sw = (nr * 2) * f.tree.naturalWidth;
-        c.drawImage(f.tree, nx * f.tree.naturalWidth - sw / 2, ny * f.tree.naturalHeight - sw / 2, sw, sw,
-          -r * scale, -r * scale, r * scale * 2, r * scale * 2);
+        f.balls.draw(c, i, 0, 0, r * scale);
         c.restore();
       });
     },

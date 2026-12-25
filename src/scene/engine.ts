@@ -1,10 +1,11 @@
 import { AudioManager } from '../audio/audioManager';
+import { BALL_KINDS, Balls } from './balls';
 import { Aurora, SHAPES } from '../effects/aurora';
 import type { Ctx } from '../effects/draw';
 import { EffectDirector } from '../effects/director';
 import { MAGE_SPELLS } from '../effects/mageSpells';
 import {
-  auroraSparks, castGlow, HOP_LANDS, hopSprite, moveSprite, PRINCESS_REACTIONS, snowPuff, TABBY_PURR, type Reaction, type SpriteMove,
+  auroraSparks, ballBurst, castGlow, HOP_LANDS, hopSprite, moveSprite, PRINCESS_REACTIONS, snowPuff, TABBY_PURR, type Reaction, type SpriteMove,
 } from '../effects/reactions';
 import { Snow } from '../effects/snow';
 import { IceTrail } from '../effects/trail';
@@ -16,6 +17,7 @@ import { drawLand, drawSky, shadow } from './backdrop';
 import { pickSprite } from './hitTest';
 import type { SceneLayout } from './layout';
 import type { SpriteKey } from './sprites';
+import { ORNAMENTS } from './sprites';
 import { nextPerch, placeTabby, type Perch } from './tabby';
 
 export interface SceneElements {
@@ -28,6 +30,8 @@ export interface SceneElements {
   sprites: Record<SpriteKey, HTMLElement>;
   /** The tree picture itself, for effects that repaint parts of it. */
   treeArt: HTMLImageElement;
+  /** Lies on the tree and moves with it. */
+  balls: HTMLCanvasElement;
 }
 
 const MAX_REACTIONS = 8;
@@ -49,7 +53,7 @@ export class SceneEngine {
   private reactions: { r: Reaction; age: number }[] = [];
   private purr: { pointer: number; anim: Animation; lastHeart: number } | null = null;
   private layout: SceneLayout | null = null;
-  private ctx: { aurora: Ctx; back: Ctx; front: Ctx };
+  private ctx: { aurora: Ctx; back: Ctx; front: Ctx; balls: Ctx };
   private raf = 0;
   private last = 0;
   private time = 0;
@@ -57,13 +61,16 @@ export class SceneEngine {
   private boostTarget = 0;
   private seed = 1;
   private hop: Animation | null = null;
+  private readonly balls: Balls;
 
   /** `onPerch` must move Tabby's elements before it returns, so the hop starts without a flicker. */
   constructor(private readonly el: SceneElements, private readonly onPerch: (perch: Perch) => void) {
+    this.balls = new Balls(el.treeArt);
     this.ctx = {
       aurora: el.aurora.getContext('2d')!,
       back: el.back.getContext('2d')!,
       front: el.front.getContext('2d')!,
+      balls: el.balls.getContext('2d')!,
     };
     this.gestures = new GestureTracker({
       hitTest: (x, y) => this.targetAt(x, y),
@@ -87,6 +94,9 @@ export class SceneEngine {
       c.height = Math.round(layout.h * dpr);
       c.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    this.el.balls.width = Math.round(layout.boxes.tree.w * dpr);
+    this.el.balls.height = Math.round(layout.boxes.tree.h * dpr);
+    this.balls.resized();
     const small = Math.min(0.75, 420 / layout.w);
     this.el.aurora.width = Math.round(layout.w * small);
     this.el.aurora.height = Math.round(layout.h * small);
@@ -105,6 +115,11 @@ export class SceneEngine {
         this.move('mage', 'cast');
         break;
       case 'tree': {
+        const ball = at && this.layout ? this.balls.hit(this.layout.boxes.tree, at.x, at.y) : null;
+        if (ball !== null) {
+          this.popBall(ball);
+          break;
+        }
         const def = this.festive.next();
         this.playLarge(def, 'tree');
         if (def.id === 'snow-shake') this.move('tree', 'shake');
@@ -168,6 +183,14 @@ export class SceneEngine {
   private react(r: Reaction, delay = 0): void {
     this.reactions.push({ r, age: -delay });
     if (this.reactions.length > MAX_REACTIONS) this.reactions.shift();
+  }
+
+  private popBall(i: number): void {
+    const kind = this.balls.pop(i, Math.random());
+    const [nx, ny] = ORNAMENTS[i];
+    this.react(ballBurst(nx, ny, BALL_KINDS[kind].rgb, this.seed++));
+    this.audio.play('ball-pop');
+    this.note('ball', String(i));
   }
 
   private hopTabby(): void {
@@ -281,7 +304,7 @@ export class SceneEngine {
 
     this.boostTarget = 0;
     const frame: Frame = {
-      back, front, layout: l, aurora: this.aurora, tree, time: this.time, reduced,
+      back, front, layout: l, aurora: this.aurora, tree, balls: this.balls, time: this.time, reduced,
       music: this.audio.level(),
       boostAurora: (v) => { this.boostTarget = Math.max(this.boostTarget, v); },
     };
@@ -291,6 +314,7 @@ export class SceneEngine {
     const lift = Math.min(1, -air.y / tabby.h);
     shadow(back, { ...tabby, x: tabby.x + air.x }, 0.66 * (1 - lift * 0.5), 0.6 * (1 - lift), 0.97);
 
+    this.balls.update(this.ctx.balls, dt, reduced);
     idleTwinkle(frame);
     this.director.update(dt);
     this.director.draw(frame);
@@ -306,6 +330,6 @@ export class SceneEngine {
 
     for (const p of this.reactions) p.age += dt;
     this.reactions = this.reactions.filter((p) => p.age < p.r.duration);
-    for (const p of this.reactions) if (p.age >= 0) p.r.draw(front, l, p.age, reduced);
+    for (const p of this.reactions) if (p.age >= 0) p.r.draw(p.r.behind ? back : front, l, p.age, reduced);
   };
 }

@@ -1,5 +1,5 @@
 import type { SpriteKey } from '../scene/sprites';
-import type { SceneLayout } from '../scene/layout';
+import { at, type SceneLayout } from '../scene/layout';
 import {
   blossom, candyCane, clamp01, easeBack, easeInOut, easeOut, flake, glow, heart, hump, note, snowball, sparkle, star, TAU, type Ctx,
 } from './draw';
@@ -9,6 +9,8 @@ import { rng } from './rng';
 /** A small effect that belongs to one character and may overlap with anything. */
 export interface Reaction {
   duration: number;
+  /** Draw between the tree and the characters, so it never covers a face. */
+  behind?: boolean;
   draw(c: Ctx, l: SceneLayout, age: number, reduced: boolean): void;
 }
 
@@ -205,6 +207,50 @@ function music(seed: number): Reaction {
         const x = b.x + b.w * (0.5 + p.side * (0.38 + 0.3 * easeOut(t))) + Math.sin(t * 7 + p.phase) * l.unit * 0.014 * (reduced ? 0 : 1);
         const y = b.y + b.h * (0.32 - (reduced ? 0.15 : 0.5) * t);
         note(c, x, y, l.unit * 0.032 * p.size * easeBack(t * 4), p.c, hump(t, 0.1, 0.4), Math.sin(t * 5 + p.phase) * 0.25);
+      }
+    },
+  };
+}
+
+/** A tree ball bursting like a little firework; `nx` and `ny` are its place on the tree. */
+export function ballBurst(nx: number, ny: number, rgb: string, seed: number): Reaction {
+  const r = rng(seed);
+  const rays = Array.from({ length: 34 }, (_, i) => ({ a: (i / 34) * TAU + r() * 0.2, d: i % 2 ? 1 : 0.58 + r() * 0.2, size: 0.7 + r() * 0.6, life: 0.95 + r() * 0.45 }));
+  const glass = Array.from({ length: 9 }, () => ({ a: r() * TAU, d: 0.3 + r() * 0.5, size: 0.6 + r() * 0.8, spin: (r() - 0.5) * 14 }));
+  return {
+    duration: 1.5,
+    behind: true,
+    draw(c, l, late, reduced) {
+      const age = late - 0.1; // the ball swells for a moment first
+      if (age <= 0) return;
+      const { x, y } = at(l.boxes.tree, [nx, ny]);
+      const reach = l.unit * (reduced ? 0.09 : 0.19);
+      glow(c, x, y, reach * (0.5 + 0.7 * easeOut(age / 0.4)), rgb, 0.85 * (1 - easeOut(age / 0.75)));
+      rays.forEach((p, i) => {
+        const t = age / p.life;
+        const alpha = hump(t, 0.03, 0.55);
+        for (let tail = 0; tail < 3; tail++) {
+          const d = reach * p.d * easeOut((age - tail * 0.045) / (p.life * 0.75));
+          sparkle(c, x + Math.cos(p.a) * d, y + Math.sin(p.a) * d + t * t * l.unit * 0.05,
+            l.unit * 0.021 * p.size * (1 - tail * 0.28), i % 3 ? rgb : '255,255,255', alpha * (1 - tail * 0.33), p.a);
+        }
+      });
+      for (const g of glass) {
+        const t = age / 0.9;
+        if (t >= 1) break;
+        const d = reach * g.d * easeOut(t);
+        const s = l.unit * 0.012 * g.size;
+        c.save();
+        c.globalAlpha = 1 - t * t;
+        c.translate(x + Math.cos(g.a) * d, y + Math.sin(g.a) * d + t * t * l.unit * 0.12);
+        c.rotate(g.a + g.spin * (reduced ? 0 : t));
+        c.fillStyle = `rgb(${rgb})`;
+        c.beginPath();
+        c.moveTo(-s, -s * 0.5);
+        c.quadraticCurveTo(0, -s * 1.2, s, -s * 0.4);
+        c.lineTo(s * 0.1, s * 0.8);
+        c.fill();
+        c.restore();
       }
     },
   };
