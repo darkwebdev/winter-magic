@@ -33,6 +33,7 @@ export function Scene() {
   const [perch, setPerch] = useState<Perch | null>(null);
   const layout = useMemo(() => base && placeTabby(base, perch), [base, perch]);
   const [ready, setReady] = useState(false);
+  const [music, setMusic] = useState(false);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -60,7 +61,7 @@ export function Scene() {
       root: root.current!, sky: c.sky!, aurora: c.aurora!, land: c.land!, back: c.back!, front: c.front!, sprites: s,
       treeArt: images.find(([key]) => key === 'tree')![1],
       balls: c.balls!,
-    }, (p) => flushSync(() => setPerch(p)));
+    }, (p) => flushSync(() => setPerch(p)), setMusic);
     engine.current = e;
     let live = true;
     void Promise.allSettled(images.map(([, img]) => img.decode())).then(() => { if (live) setReady(true); });
@@ -94,6 +95,7 @@ export function Scene() {
   );
 
   return (
+    <>
     <main ref={root} className={ready ? 'scene ready' : 'scene'} aria-label="Winter Magic">
       <div ref={probe} className="safe-probe" />
       {canvas('sky')}
@@ -117,5 +119,18 @@ export function Scene() {
         />
       ))}
     </main>
+    {/* outside the scene, which claims every touch for itself */}
+    <button
+      type="button"
+      className="music"
+      aria-label={music ? 'Pause the music' : 'Play the music'}
+      onClick={() => engine.current?.toggleMusic()}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={music ? 'M8 6v12M16 6v12' : 'M8.5 6v12l9.5-6z'} />
+      </svg>
+    </button>
+    </>
   );
 }

@@ -60,6 +60,39 @@ html, body, #root {
   box-shadow: 0 0 0 6px rgb(10 18 69 / 0.55);
 }
 
+.music {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid rgb(214 234 255 / 0.55);
+  border-radius: 50%;
+  background: rgb(16 30 96 / 0.5);
+  color: #f2f9ff;
+  opacity: 0.8;
+  outline: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.music:active { transform: scale(0.9); opacity: 1; }
+.music:focus-visible { opacity: 1; box-shadow: 0 0 0 3px #fff6c9; }
+.music svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .safe-probe {
   visibility: hidden;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)

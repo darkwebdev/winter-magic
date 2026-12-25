@@ -224,3 +224,36 @@ test('a comet snowflake visits when nobody plays, and any tap chases it off', as
   await expect(root).toHaveAttribute('data-comet', 'away', { timeout: 2500 });
   expect(problems).toEqual([]);
 });
+
+test('the corner button pauses and resumes the music by touch', async ({ browser }) => {
+  const context = await browser.newContext({ ...devices['iPhone 13'] });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const Real = window.Audio;
+    window.Audio = function (src?: string) { return ((window as unknown as { song: HTMLAudioElement }).song = new Real(src)); } as unknown as typeof Audio;
+  });
+  const problems = await open(page);
+  const song = () => page.evaluate(() => {
+    const { song } = window as unknown as { song?: HTMLAudioElement };
+    return song ? { paused: song.paused, at: song.currentTime } : null;
+  });
+  const button = page.locator('.music');
+  await expect(button).toHaveAccessibleName('Play the music');
+  await page.touchscreen.tap(...(await spot(page, 'tabby', 0.45, 0.4)));
+  await expect(button).toHaveAccessibleName('Pause the music');
+  await expect.poll(async () => (await song())!.at).toBeGreaterThan(0.3);
+
+  await button.tap();
+  await expect(button).toHaveAccessibleName('Play the music');
+  const stopped = (await song())!;
+  expect(stopped.paused).toBe(true);
+  await page.touchscreen.tap(...(await spot(page, 'mage', 0.47, 0.27)));
+  await expect(scene(page)).toHaveAttribute('data-effect', /.+/);
+  expect(await song()).toEqual(stopped);
+
+  await button.tap();
+  await expect(button).toHaveAccessibleName('Pause the music');
+  await expect.poll(async () => (await song())!.at).toBeGreaterThan(stopped.at);
+  expect(problems).toEqual([]);
+  await context.close();
+});

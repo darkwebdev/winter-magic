@@ -5,8 +5,8 @@ import { PRINCESS_REACTIONS } from '../src/effects/reactions';
 import { AudioManager, type AudioDeps } from '../src/audio/audioManager';
 
 function setup(play: () => Promise<void>) {
-  let onPlay = () => {};
-  const music = { play: vi.fn(play), pause: vi.fn(), addEventListener: (_: string, f: () => void) => { onPlay = f; }, loop: false, volume: 1, currentTime: 0 };
+  const on: Record<string, () => void> = {};
+  const music = { play: vi.fn(play), pause: vi.fn(), addEventListener: (type: string, f: () => void) => { on[type] = f; }, paused: false, loop: false, volume: 1, currentTime: 0 };
   const node = { connect: vi.fn((n: unknown) => n) };
   const starts = vi.fn();
   const fades = vi.fn();
@@ -21,7 +21,7 @@ function setup(play: () => Promise<void>) {
   const deps = {
     createMusic: vi.fn(() => music), createContext: vi.fn(() => ctx), load: vi.fn(async () => new ArrayBuffer(1)),
   };
-  return { music, mediaKey: () => onPlay(), deps, starts, fades, sources, typed: deps as unknown as AudioDeps };
+  return { music, mediaKey: () => on.play(), interrupt: () => { music.paused = true; on.pause(); }, deps, starts, fades, sources, typed: deps as unknown as AudioDeps };
 }
 const settle = () => new Promise((r) => setTimeout(r));
 
@@ -118,4 +118,41 @@ it('does not start a song that finishes loading after the page was hidden', asyn
   expect(s.music.pause).toHaveBeenCalledTimes(2);
   a.setHidden(false);
   expect(s.music.play).toHaveBeenCalledTimes(2);
+});
+
+it('pauses only the song with the button, and scene taps leave it paused', async () => {
+  const s = setup(async () => {});
+  const a = new AudioManager(['song.mp3', 'sfx/hop.mp3'], '/b/', s.typed);
+  const heard: boolean[] = [];
+  a.onMusic = (on) => heard.push(on);
+  a.unlock();
+  await settle();
+  a.toggleMusic();
+  expect(s.music.pause).toHaveBeenCalledTimes(1);
+  a.unlock();
+  a.play('hop');
+  a.setHidden(true);
+  a.setHidden(false);
+  await settle();
+  expect(s.music.play).toHaveBeenCalledTimes(1);
+  expect(s.starts).toHaveBeenCalledTimes(1);
+  a.toggleMusic();
+  await settle();
+  expect(s.music.play).toHaveBeenCalledTimes(2);
+  expect(s.deps.createMusic).toHaveBeenCalledTimes(1);
+  expect(heard).toEqual([true, false, true]);
+});
+
+it('starts the song from the button alone, and survives quick presses', async () => {
+  const s = setup(async () => {});
+  const a = new AudioManager(['song.mp3'], '/b/', s.typed);
+  let on = false;
+  a.onMusic = (v) => { on = v; };
+  for (let i = 0; i < 3; i++) a.toggleMusic();
+  await settle();
+  expect(on).toBe(true);
+  s.interrupt(); // a phone call
+  expect(on).toBe(false);
+  a.unlock();
+  expect(on).toBe(true);
 });

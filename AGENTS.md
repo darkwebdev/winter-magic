@@ -1,11 +1,11 @@
 # AGENTS.md — Winter Magic
 
 ## Goal
-Build an immersive, playful, mobile-first winter Christmas scene using original user-supplied illustrated assets. No visible application UI. The primary audience is young children. All character names are fictional aliases: **Ice Mage**, **Winter Princess**, **Tabby**. Never use real names or original photos in this public repo or website, including filenames, metadata, lyrics or audio intended for deployment.
+Build an immersive, playful, mobile-first winter Christmas scene using original user-supplied illustrated assets. No visible application UI, except one small play/pause button for the music in the top right corner (requested by Tim). The primary audience is young children. All character names are fictional aliases: **Ice Mage**, **Winter Princess**, **Tabby**. Never use real names or original photos in this public repo or website, including filenames, metadata, lyrics or audio intended for deployment.
 
 ## Scope and visual direction
 - Only five main tappable elements: Ice Mage, Winter Princess, Tabby, large Christmas tree, and aurora.
-- No snowman, castle, lantern, stand-alone interactive presents, menus, titles, instructions, spell icons, scores, timers, progress bars, visible audio controls or navigation. A couple of tiny decorative gifts under the tree are optional, not interactable.
+- No snowman, castle, lantern, stand-alone interactive presents, menus, titles, instructions, spell icons, scores, timers, progress bars, audio controls other than that one button, or navigation. A couple of tiny decorative gifts under the tree are optional, not interactable.
 - Preserve the illustrated anime/chibi aesthetic and character appearances. Ice Mage stands, brown hair/ears/tail, ice-blue gown, hand extended; Winter Princess stands independently, lighter hair/ears/tail, blue eyes, magenta cape; Tabby sits, grey tabby, serious face, red scarf and antlers.
 - Tree roughly 1.5× mage height in composition, full tree and star visible, behind and offset right, with the mage on the left casting into the open sky between them. Keep foreground faces and hit targets unobstructed. Use substantial negative space (roughly 35–40%) around the casting hand and sky.
 - Soft night sky, restrained distant evergreens, snow ground, subtle moving aurora. Quiet idle state: gentle snow, twinkling bulbs and slowly moving aurora. After a few seconds without a touch, a shining snowflake with a comet's tail wanders through on a random route; any tap sends it darting away.
@@ -16,7 +16,7 @@ Build an immersive, playful, mobile-first winter Christmas scene using original 
 - Full screen without any button: the first tap does it on Android; on iPhone and iPad, where the browser does not allow that, opening the site from the Home Screen does.
 - Wide: mage left, tree right, princess beside the tree on its right (in front of its edge on phones and squarer screens), tabby on the open snow between mage and tree, ample sky around extended hand.
 - Tall: mage upper-left with room to cast, tree upper-right and a little lower so its narrow tip is level with her hand, princess and tabby foreground at staggered heights. Reposition layers rather than shrinking/cropping the entire wide reference. Never crop faces, ears, tree star or hands; avoid overlap stealing hit targets.
-- Independent accessible, keyboard-operable controls with invisible visual chrome and meaningful aria labels; preserve visible focus for keyboard accessibility when needed, but no permanent UI. Generous touch targets, Pointer Events for simultaneous interaction and petting/drawing, no hover dependency. Respect reduced motion and avoid strobing.
+- Independent accessible, keyboard-operable controls with invisible visual chrome and meaningful aria labels; preserve visible focus for keyboard accessibility when needed, but no permanent UI besides the music button. Generous touch targets, Pointer Events for simultaneous interaction and petting/drawing, no hover dependency. Respect reduced motion and avoid strobing.
 - Ambient/canvas layers have pointer-events:none unless intentionally interactive. Each target should receive the correct pointer even with overlapping bounding boxes; use shape-aware hit areas if needed.
 
 ## Interactions
@@ -60,7 +60,7 @@ Aurora: each tap on a sky ribbon changes its colors, bends it into the next shap
 - Portrait and landscape at common mobile sizes plus desktop: no horizontal/vertical overflow or cropped essential artwork; 35–40% negative space target; large tree visible.
 - Two touches in parallel; no hover-only behavior; keyboard access.
 - Actual alpha sprites, no checkerboard/halos; blank landscape background available; no duplicate characters in background.
-- No castle/snowman/visible UI or identifying names. Ambient scene remains calm; no more than one large spell simultaneously; lightweight assets and smooth animation.
+- No castle/snowman/visible UI (besides the music button) or identifying names. Ambient scene remains calm; no more than one large spell simultaneously; lightweight assets and smooth animation.
 - On first interaction music starts if supplied; absent audio never breaks scene; sound effects don't restart backing song.
 - Build passes; Pages URL works after deployment. Until then, report it as not yet deployed.
 

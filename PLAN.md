@@ -4,7 +4,7 @@
 
 ## Goal and scope
 
-Deliver a calm, full-viewport interactive Christmas illustration for young children. Five tappable objects: Ice Mage, Winter Princess, Tabby, a large Christmas tree, and the aurora. The illustration itself is the interface. No visible permanent controls, navigation, text, menus, scores, snowman, castle, or lantern. Use the existing illustrated style, with generous negative space and separate layers that reflow on mobile.
+Deliver a calm, full-viewport interactive Christmas illustration for young children. Five tappable objects: Ice Mage, Winter Princess, Tabby, a large Christmas tree, and the aurora. The illustration itself is the interface. Apart from a small music button, no visible permanent controls, navigation, text, menus, scores, snowman, castle, or lantern. Use the existing illustrated style, with generous negative space and separate layers that reflow on mobile.
 
 Read [AGENTS.md](AGENTS.md) for the complete interaction and design specification and [assets/README.md](assets/README.md) for the authoritative current asset inventory. If older status notes conflict, this plan and the current asset inventory describe the latest state. Never publish real names, original photographs, private details, credentials, or identifying lyrics.
 

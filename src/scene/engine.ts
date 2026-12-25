@@ -66,7 +66,8 @@ export class SceneEngine {
   private readonly balls: Balls;
 
   /** `onPerch` must move Tabby's elements before it returns, so the hop starts without a flicker. */
-  constructor(private readonly el: SceneElements, private readonly onPerch: (perch: Perch) => void) {
+  constructor(private readonly el: SceneElements, private readonly onPerch: (perch: Perch) => void, onMusic: (on: boolean) => void) {
+    this.audio.onMusic = onMusic;
     this.balls = new Balls(el.treeArt);
     this.ctx = {
       aurora: el.aurora.getContext('2d')!,
@@ -156,6 +157,11 @@ export class SceneEngine {
         this.note('shape', SHAPES[this.aurora.shape].id);
         break;
     }
+  }
+
+  toggleMusic(): void {
+    this.comet.startle();
+    this.audio.toggleMusic();
   }
 
   dispose(): void {

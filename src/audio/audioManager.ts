@@ -34,6 +34,11 @@ const browserDeps: AudioDeps = {
 export class AudioManager {
   private music: HTMLAudioElement | null = null;
   private musicState: 'idle' | 'starting' | 'playing' = 'idle';
+  /** Paused with the button: taps on the scene must not bring the song back. */
+  private paused = false;
+  private startTurn = 0;
+  /** Told whenever the song starts or stops, except for a pause while the page is hidden. */
+  onMusic: (on: boolean) => void = () => {};
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private levels: Uint8Array<ArrayBuffer> | null = null;
@@ -60,26 +65,50 @@ export class AudioManager {
     this.openContext();
     if (first) for (const f of this.files) if (f.startsWith('sfx/')) void this.buffer(f.slice(4).replace(/\.\w+$/, ''));
     const song = this.files.find((f) => /^song\.\w+$/.test(f));
-    if (!song || this.musicState !== 'idle') return;
-    this.musicState = 'starting';
+    if (!song || this.paused || this.musicState !== 'idle') return;
+    const turn = ++this.startTurn;
+    this.setMusic('starting');
     try {
       if (!this.music) {
         this.music = this.deps.createMusic(this.base + song);
         this.music.loop = true;
         // lock-screen and headset buttons could otherwise restart it behind another page
-        this.music.addEventListener('play', () => { if (this.hidden) this.music?.pause(); });
+        this.music.addEventListener('play', () => {
+          if (this.hidden) this.music?.pause();
+          else if (this.musicState === 'idle') {
+            this.paused = false;
+            this.setMusic('playing');
+          }
+        });
+        // a phone call or a headset button stopped it: the next tap may start it again
+        this.music.addEventListener('pause', () => {
+          if (!this.hidden && this.music?.paused && this.musicState === 'playing') this.setMusic('idle');
+        });
         this.tapLevels(this.music);
       }
       this.music.play().then(
         () => {
-          this.musicState = 'playing';
+          if (turn !== this.startTurn) return;
+          this.setMusic('playing');
           if (this.hidden) this.music?.pause();
         },
-        () => { this.musicState = 'idle'; },
+        () => { if (turn === this.startTurn) this.setMusic('idle'); },
       );
     } catch {
-      this.musicState = 'idle';
+      this.setMusic('idle');
     }
+  }
+
+  /** The corner button: pauses only the song, and later goes on from the same spot. */
+  toggleMusic(): void {
+    this.paused = this.musicState !== 'idle';
+    if (!this.paused) {
+      this.unlock();
+      return;
+    }
+    this.startTurn++;
+    this.setMusic('idle');
+    this.music?.pause();
   }
 
   /** Plays a sound from sfx/, or the fallback when it has no recording of its own. */
@@ -140,7 +169,7 @@ export class AudioManager {
     } else {
       void this.ctx?.resume().catch(() => {});
       if (this.musicState === 'playing')
-        this.music?.play().catch(() => { this.musicState = 'idle'; });
+        this.music?.play().catch(() => { if (this.music?.paused) this.setMusic('idle'); });
     }
   }
 
@@ -152,6 +181,12 @@ export class AudioManager {
     void this.ctx?.close().catch(() => {});
     this.ctx = null;
     this.buffers.clear();
+  }
+
+  private setMusic(state: 'idle' | 'starting' | 'playing'): void {
+    const was = this.musicState !== 'idle';
+    this.musicState = state;
+    if (was !== (state !== 'idle')) this.onMusic(!was);
   }
 
   private openContext(): void {

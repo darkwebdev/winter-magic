@@ -37,7 +37,7 @@ The snowy backdrop is temporary and drawn in code (`src/scene/backdrop.ts`) unti
 - In the repository's Settings → Pages, select GitHub Actions as the source when the deployment workflow is ready.
 - Site address: https://darkwebdev.github.io/winter-magic/.
 
-No backend, analytics, login, visible UI, or personal identifiers. Do not commit source photographs, credentials, personal names or private data. Use only the fictional aliases in this repository.
+No backend, analytics, login, visible UI (apart from the music button), or personal identifiers. Do not commit source photographs, credentials, personal names or private data. Use only the fictional aliases in this repository.
 
 The original song starts on the first touch. Playback stays optional: the scene must remain fully functional in silence. Never write its lyrics or any names in this repository.
 
