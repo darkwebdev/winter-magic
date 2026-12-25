@@ -37,7 +37,7 @@ Winter Princess: randomized small reactions such as excited bounce, giggle, hear
 
 Tabby: tap to meow with a bouncy hop that lands a little to a random side, where he stays; stroke to purr; keep serious facial expression. Ear/tail/antler motion requires actual separate layers or alternate poses; do not fake articulation by distorting face. Use gentle whole-sprite movement as initial fallback.
 
-Aurora: tap sky ribbon to change colors or flow with smooth transitions. Aurora and snow should never overwhelm faces.
+Aurora: each tap on a sky ribbon changes its colors, bends it into the next shape and sends a bright wave along it from the finger, all with smooth transitions. Aurora and snow should never overwhelm faces.
 
 ## Effect orchestration
 - One large scene-scale effect at a time; transition out previous effect cleanly before replacing. Small localized character reactions may coexist. No permanent clutter.

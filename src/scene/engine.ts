@@ -1,10 +1,10 @@
 import { AudioManager } from '../audio/audioManager';
-import { Aurora } from '../effects/aurora';
+import { Aurora, SHAPES } from '../effects/aurora';
 import type { Ctx } from '../effects/draw';
 import { EffectDirector } from '../effects/director';
 import { MAGE_SPELLS } from '../effects/mageSpells';
 import {
-  castGlow, HOP_LANDS, hopSprite, moveSprite, PRINCESS_REACTIONS, tabbyMeow, TABBY_PURR, type Reaction, type SpriteMove,
+  auroraSparks, castGlow, HOP_LANDS, hopSprite, moveSprite, PRINCESS_REACTIONS, tabbyMeow, TABBY_PURR, type Reaction, type SpriteMove,
 } from '../effects/reactions';
 import { Snow } from '../effects/snow';
 import { IceTrail } from '../effects/trail';
@@ -67,7 +67,7 @@ export class SceneEngine {
     };
     this.gestures = new GestureTracker({
       hitTest: (x, y) => this.targetAt(x, y),
-      tap: (target) => this.tap(target),
+      tap: (target, x, y) => this.tap(target, { x, y }),
       trail: (_id, x0, y0, x1, y1) => { if (this.layout) this.trail.add(x0, y0, x1, y1, this.layout.unit); },
       petStart: (id) => this.startPurr(id),
       petMove: () => this.purrHeart(),
@@ -87,7 +87,7 @@ export class SceneEngine {
       c.height = Math.round(layout.h * dpr);
       c.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    const small = Math.min(1 / 3, 420 / layout.w);
+    const small = Math.min(0.75, 420 / layout.w);
     this.el.aurora.width = Math.round(layout.w * small);
     this.el.aurora.height = Math.round(layout.h * small);
     drawSky(this.el.sky.getContext('2d')!, layout);
@@ -95,7 +95,7 @@ export class SceneEngine {
   }
 
   /** Also the entry point for keyboard and assistive technology. */
-  tap(target: Target): void {
+  tap(target: Target, at?: { x: number; y: number }): void {
     if (target === 'open') return;
     this.audio.unlock();
     switch (target) {
@@ -124,9 +124,14 @@ export class SceneEngine {
         this.note('tabby', 'meow');
         break;
       case 'aurora':
-        this.aurora.nextPalette();
+        if (this.layout) {
+          const p = at ?? this.layout.sky;
+          this.aurora.touch(p.x / this.layout.w);
+          this.react(auroraSparks(p.x / this.layout.w, p.y / this.layout.h, this.aurora.palette, this.seed++));
+        }
         this.audio.play('aurora');
         this.note('aurora', String(this.aurora.palette));
+        this.note('shape', SHAPES[this.aurora.shape].id);
         break;
     }
   }

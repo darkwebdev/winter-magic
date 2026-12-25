@@ -2,6 +2,7 @@ import type { SpriteKey } from '../scene/sprites';
 import { MOUTH } from '../scene/sprites';
 import { at, type SceneLayout } from '../scene/layout';
 import { easeOut, flake, glow, heart, hump, sparkle, star, TAU, type Ctx } from './draw';
+import { PALETTES } from './aurora';
 import { rng } from './rng';
 
 /** A small effect that belongs to one character and may overlap with anything. */
@@ -55,6 +56,27 @@ function ring(key: SpriteKey, seed: number): Reaction {
         const y = b.y + b.h * 0.45 + Math.sin(a) * d;
         if (i % 2) star(c, x, y, l.unit * 0.02 * (0.7 + s * 0.6), GOLDS[i % 3], hump(t, 0.15, 0.5), a);
         else flake(c, x, y, l.unit * 0.022 * (0.7 + s * 0.6), i, hump(t, 0.15, 0.5), a);
+      });
+    },
+  };
+}
+
+/** Light bursting from the spot where the aurora was touched; `x` and `y` are 0..1 across the picture. */
+export function auroraSparks(x: number, y: number, palette: number, seed: number): Reaction {
+  const r = rng(seed);
+  const colors = PALETTES[palette].map((c) => c.join(','));
+  const bits = Array.from({ length: 18 }, (_, i) => ({ a: (i / 18) * TAU + r() * 0.3, d: 0.08 + r() * 0.17, size: 0.6 + r() * 0.8, life: 0.8 + r() * 0.6 }));
+  return {
+    duration: 1.5,
+    draw(c, l, age, reduced) {
+      const cx = x * l.w;
+      const cy = y * l.h;
+      glow(c, cx, cy, l.unit * (0.07 + 0.16 * easeOut(age / 0.7)), colors[0], hump(age / 0.9, 0.12, 0.7) * 0.6);
+      bits.forEach((b, i) => {
+        const t = age / b.life;
+        const d = l.unit * b.d * easeOut(t) * (reduced ? 0.3 : 1);
+        sparkle(c, cx + Math.cos(b.a) * d, cy + Math.sin(b.a) * d + l.unit * 0.05 * t * t,
+          l.unit * 0.024 * b.size, i % 3 ? colors[i % 2] : '255,255,255', hump(t, 0.1, 0.5), b.a + t);
       });
     },
   };
