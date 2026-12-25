@@ -33,7 +33,7 @@ for (const [width, height] of SIZES) {
     await page.mouse.click(...(await spot(page, 'princess', 0.45, 0.3)));
     await expect(root).toHaveAttribute('data-princess', /.+/);
     await page.mouse.click(...(await spot(page, 'tabby', 0.45, 0.4)));
-    await expect(root).toHaveAttribute('data-tabby', 'meow');
+    await expect(root).toHaveAttribute('data-tabby', 'hop');
 
     // the ribbon moves, so sweep down the open sky until it answers
     for (let y = 0.02; y < 0.5 && !(await root.getAttribute('data-aurora')); y += 0.05)
@@ -163,7 +163,7 @@ test('a long press never opens the phone search or save menu', async ({ browser 
   expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
   // a slow press still counts as a tap
   await expect(scene(page)).toHaveAttribute('data-effect', /.+/);
-  await expect(scene(page)).toHaveAttribute('data-tabby', 'meow');
+  await expect(scene(page)).toHaveAttribute('data-tabby', 'hop');
   await ctx.close();
 });
 
@@ -175,7 +175,7 @@ test('an Android tap fills the screen once, and the site can be installed', asyn
   expect(await isFull()).toBe(false);
   await page.touchscreen.tap(...(await spot(page, 'tabby', 0.45, 0.4)));
   await expect.poll(isFull).toBe(true);
-  await expect(scene(page)).toHaveAttribute('data-tabby', 'meow');
+  await expect(scene(page)).toHaveAttribute('data-tabby', 'hop');
   await page.evaluate(() => document.exitFullscreen());
   await expect.poll(isFull).toBe(false);
   await page.touchscreen.tap(...(await spot(page, 'princess', 0.45, 0.3)));

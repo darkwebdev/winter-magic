@@ -10,7 +10,7 @@ import { placeTabby, type Perch } from './tabby';
 const LABELS: [Exclude<Target, 'open'>, string][] = [
   ['mage', 'Ice Mage: cast a spell'],
   ['princess', 'Winter Princess: say hello'],
-  ['tabby', 'Tabby the cat: make a meow'],
+  ['tabby', 'Tabby the cat: make him hop'],
   ['tree', 'Christmas tree: light it up'],
   ['aurora', 'Northern lights: change the colors'],
 ];

@@ -39,7 +39,7 @@ Christmas tree: full tree tappable; shuffled effects without repetition: rainbow
 
 Winter Princess: randomized small reactions such as excited bounce, giggle, heart/star particles, playful surprise, flowers in the snow, juggled snowballs, confetti, heart balloons, candy canes and music notes (all ten before repeats). Nothing may cover her face or stay behind. No spoken dialogue. Use whole-sprite squash/bounce only until alternate poses exist.
 
-Tabby: tap to meow with a bouncy hop that lands a little to a random side, where he stays; stroke to purr; keep serious facial expression. Ear/tail/antler motion requires actual separate layers or alternate poses; do not fake articulation by distorting face. Use gentle whole-sprite movement as initial fallback.
+Tabby: tap for a bouncy hop, with a bounce sound and no meow, that lands a little to a random side, where he stays; stroke to purr; keep serious facial expression. Ear/tail/antler motion requires actual separate layers or alternate poses; do not fake articulation by distorting face. Use gentle whole-sprite movement as initial fallback.
 
 Aurora: each tap on a sky ribbon changes its colors, bends it into the next shape and sends a bright wave along it from the finger, all with smooth transitions. Aurora and snow should never overwhelm faces.
 
@@ -64,6 +64,6 @@ Aurora: each tap on a sky ribbon changes its colors, bends it into the next shap
 - On first interaction music starts if supplied; absent audio never breaks scene; sound effects don't restart backing song.
 - Build passes; Pages URL works after deployment. Until then, report it as not yet deployed.
 
-Current state: six PNG sources and four verified RGBA foreground derivatives. The application is built with a temporary code-drawn backdrop; approved backdrop art is outstanding; sound effects are synthesized by `tools/make_sfx.py`, except Tabby's meow, a CC0 recording. Follow [PLAN.md](PLAN.md) for the harness-agnostic implementation sequence; this document specifies the required behavior regardless of the developer or coding assistant.
+Current state: six PNG sources and four verified RGBA foreground derivatives. The application is built with a temporary code-drawn backdrop; approved backdrop art is outstanding; sound effects are synthesized by `tools/make_sfx.py`. Follow [PLAN.md](PLAN.md) for the harness-agnostic implementation sequence; this document specifies the required behavior regardless of the developer or coding assistant.
 
 

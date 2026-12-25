@@ -1,4 +1,4 @@
-"""Make every sound effect. All are synthesized except the meow, a CC0 recording (see public/audio/README.md).
+"""Synthesize every sound effect from scratch: no samples, nothing to license.
 
 Usage: python tools/make_sfx.py   (needs numpy, scipy and ffmpeg)
 
@@ -157,14 +157,16 @@ m.add(bell(note(10), .6), .72, .3); m.add(bell(note(12), .6), .8, .3)
 save("giggle", m.reverb(.2))
 
 # --- Tabby ---
-# a real Siamese cat, cut to the meow itself so it answers the tap at once
-rate, cat = wavfile.read(Path(__file__).resolve().parent / "recordings/siamese-meow.wav")
-assert rate == SR
-cat = cat[int(.28 * SR):int(1.06 * SR)] / 32768
-cat *= np.minimum(np.arange(len(cat)) / (.01 * SR), 1) * np.minimum(np.arange(len(cat))[::-1] / (.03 * SR), 1)
-m = Mix(.95).add(cat, 0, 1)
-t = T(.2); m.add(noise(.2, lambda s: 700, .8) * env(t, .006, .05), .46, .15)  # paws in the snow, when he lands
-save("meow", m.reverb(.05, .4))
+# a springy take-off, then paws in the snow at .46 s, when he lands (HOP_LANDS in reactions.ts)
+m = Mix(1.1)
+def spring(d, lo, hi, wobble):
+    t = T(d); f = lo * (hi / lo) ** smooth(t, 0, d * .8) * (1 + .13 * np.exp(-t / .16) * np.sin(2 * np.pi * wobble * t))
+    return glide(f, env(t, .006, d * .38) * (1 - smooth(t, d * .8, d)), ((1, 1), (2, .35), (3, .12)))
+m.add(spring(.42, 165, 494, 19), .02, .8)
+t = T(.22); m.add(np.sin(2 * np.pi * np.cumsum(75 + 110 * np.exp(-t / .025)) / SR) * env(t, .004, .055), .46, .7)
+m.add(noise(.22, lambda x: 900, .8) * env(t, .005, .05), .46, .7)
+m.add(spring(.2, 247, 330, 24), .5, .25)
+save("hop", m.reverb(.08, .5), .42)
 
 # one breath in and one out; it is quiet at both ends, so it loops without a seam
 d = 2.6; t = T(d); o = np.zeros_like(t)

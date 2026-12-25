@@ -40,7 +40,7 @@ Read [AGENTS.md](AGENTS.md) for the complete interaction and design specificatio
 - [x] Implement reusable shuffle bag with no repeat until a cycle ends, and no identical adjacent cycle boundary. Separate bags for mage and tree.
 - [x] Mage: 8 spells specified in AGENTS.md. Brief cast glow; each large effect lasts ~3–5 s and starts from the hand anchor. Cancel or smoothly replace preceding large effect immediately, no cooldown. Drag on open snow/sky draws short-lived ice trails, without interfering with object taps.
 - [x] Tree: 8 festive effects specified in AGENTS.md including lights, star, snow, and aurora connection. Whole tree is tappable. Mage's enchantment shares tree effect code.
-- [x] Princess: localized bounce, sparkles/hearts, happy reactions; no dialogue. Tabby: tap to meow; pet to purr; keep grumpy expression; no invented articulated body parts. Aurora: touch ribbon to smoothly change color/flow.
+- [x] Princess: localized bounce, sparkles/hearts, happy reactions; no dialogue. Tabby: tap to hop; pet to purr; keep grumpy expression; no invented articulated body parts. Aurora: touch ribbon to smoothly change color/flow.
 - [x] Distinguish tap versus drag; support two simultaneous touches. Exactly one large effect at a time; localized reactions may coexist. No permanent objects added by spells.
 
 **Acceptance:** Every object reacts, mage/princess/tree bags deal all their effects before repeating, rapid taps replace effects safely, petting and drawing work, touch and keyboard work without hover, and the idle scene returns calmly.

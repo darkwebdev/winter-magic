@@ -4,7 +4,7 @@ import type { Ctx } from '../effects/draw';
 import { EffectDirector } from '../effects/director';
 import { MAGE_SPELLS } from '../effects/mageSpells';
 import {
-  auroraSparks, castGlow, HOP_LANDS, hopSprite, moveSprite, PRINCESS_REACTIONS, tabbyMeow, TABBY_PURR, type Reaction, type SpriteMove,
+  auroraSparks, castGlow, HOP_LANDS, hopSprite, moveSprite, PRINCESS_REACTIONS, snowPuff, TABBY_PURR, type Reaction, type SpriteMove,
 } from '../effects/reactions';
 import { Snow } from '../effects/snow';
 import { IceTrail } from '../effects/trail';
@@ -120,8 +120,8 @@ export class SceneEngine {
       }
       case 'tabby':
         this.hopTabby();
-        this.audio.play('meow');
-        this.note('tabby', 'meow');
+        this.audio.play('hop');
+        this.note('tabby', 'hop');
         break;
       case 'aurora':
         if (this.layout) {
@@ -181,7 +181,7 @@ export class SceneEngine {
     this.layout = next;
     this.onPerch(perch);
     this.hop = hopSprite(this.el.sprites.tabby, from, l.boxes.tabby.h * 0.42, reduced);
-    this.react(tabbyMeow(), HOP_LANDS);
+    this.react(snowPuff(), HOP_LANDS);
   }
 
   /** Where a running hop currently draws Tabby, relative to his resting place. */

@@ -28,7 +28,7 @@ const settle = () => new Promise((r) => setTimeout(r));
 it('is inert and requests nothing without files', () => {
   const s = setup(async () => {});
   const a = new AudioManager([], '/b/', s.typed);
-  a.unlock(); a.play('meow'); a.setPurring(true); a.setPurring(false); a.setHidden(true); a.setHidden(false); a.dispose();
+  a.unlock(); a.play('hop'); a.setPurring(true); a.setPurring(false); a.setHidden(true); a.setHidden(false); a.dispose();
   expect(s.deps.createContext).not.toHaveBeenCalled();
   expect(s.deps.createMusic).not.toHaveBeenCalled();
   expect(a.level()).toBeNull();
@@ -36,8 +36,8 @@ it('is inert and requests nothing without files', () => {
 
 it('starts the looping song on the first tap and never restarts it', async () => {
   const s = setup(async () => {});
-  const a = new AudioManager(['song.mp3', 'sfx/meow.mp3'], '/b/', s.typed);
-  a.unlock(); a.unlock(); await settle(); a.unlock(); a.play('meow'); await settle();
+  const a = new AudioManager(['song.mp3', 'sfx/hop.mp3'], '/b/', s.typed);
+  a.unlock(); a.unlock(); await settle(); a.unlock(); a.play('hop'); await settle();
   expect(s.deps.createMusic).toHaveBeenCalledExactlyOnceWith('/b/song.mp3');
   expect(s.music.play).toHaveBeenCalledTimes(1);
   expect(s.music.loop).toBe(true);
@@ -61,8 +61,8 @@ it('retries a blocked start on the next tap', async () => {
 it('stays quiet when an effect fails to load', async () => {
   const s = setup(async () => {});
   s.deps.load.mockRejectedValue(new Error('404'));
-  const a = new AudioManager(['sfx/meow.mp3'], '/b/', s.typed);
-  a.unlock(); a.play('meow'); await settle();
+  const a = new AudioManager(['sfx/hop.mp3'], '/b/', s.typed);
+  a.unlock(); a.play('hop'); await settle();
   expect(s.starts).not.toHaveBeenCalled();
 });
 
@@ -91,12 +91,12 @@ it('has a real sound for every spell, tree effect and character', () => {
   const has = (n: string) => existsSync(`public/audio/sfx/${n}.mp3`);
   for (const d of MAGE_SPELLS) expect(has(d.id), d.id).toBe(true);
   for (const j of PRINCESS_REACTIONS.slice(4)) expect(has(`princess-${j.id}`), j.id).toBe(true);
-  for (const n of ['tree', 'giggle', 'meow', 'purr', 'aurora']) expect(has(n), n).toBe(true);
+  for (const n of ['tree', 'giggle', 'hop', 'purr', 'aurora']) expect(has(n), n).toBe(true);
 });
 
 it('is silent while the page is hidden and goes on afterwards', async () => {
   const s = setup(async () => {});
-  const a = new AudioManager(['song.mp3', 'sfx/meow.mp3'], '/b/', s.typed);
+  const a = new AudioManager(['song.mp3', 'sfx/hop.mp3'], '/b/', s.typed);
   a.unlock(); await settle();
   s.mediaKey();
   expect(s.music.pause).not.toHaveBeenCalled();
@@ -104,7 +104,7 @@ it('is silent while the page is hidden and goes on afterwards', async () => {
   expect(s.music.pause).toHaveBeenCalledTimes(1);
   s.mediaKey();
   expect(s.music.pause).toHaveBeenCalledTimes(2);
-  a.play('meow'); await settle();
+  a.play('hop'); await settle();
   expect(s.starts).not.toHaveBeenCalled();
   a.setHidden(false);
   expect(s.music.play).toHaveBeenCalledTimes(2);

@@ -1,6 +1,5 @@
 import type { SpriteKey } from '../scene/sprites';
-import { MOUTH } from '../scene/sprites';
-import { at, type SceneLayout } from '../scene/layout';
+import type { SceneLayout } from '../scene/layout';
 import {
   blossom, candyCane, clamp01, easeBack, easeInOut, easeOut, flake, glow, heart, hump, note, snowball, sparkle, star, TAU, type Ctx,
 } from './draw';
@@ -232,32 +231,18 @@ export function auroraSparks(x: number, y: number, palette: number, seed: number
   };
 }
 
-/** A puff of snow at his paws and little sound arcs, so the landing and meow read even in silence. */
-function meowArcs(): Reaction {
+/** A puff of snow at his paws as he lands. */
+export function snowPuff(): Reaction {
   return {
-    duration: 0.9,
+    duration: 0.7,
     draw(c, l, age) {
       const b = l.boxes.tabby;
-      const m = at(b, MOUTH.tabby);
       for (let i = 0; i < 10; i++) {
         const side = i % 2 ? 1 : -1;
         const out = easeOut(age / 0.7) * (0.25 + (i % 5) * 0.07);
         glow(c, b.x + b.w * (0.5 + side * (0.25 + out)), b.y + b.h * (0.97 - Math.sin(Math.min(1, age / 0.7) * Math.PI) * 0.03 * (1 + (i % 3))),
           l.unit * (0.012 + (i % 3) * 0.004), '240,247,255', hump(age / 0.7, 0.1, 0.6));
       }
-      c.strokeStyle = '#fff6dc';
-      c.lineCap = 'round';
-      c.lineWidth = Math.max(1.5, l.unit * 0.005);
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 3; i++) {
-          c.globalAlpha = hump((age - i * 0.1) / 0.65, 0.2, 0.5) * 0.9;
-          const mid = side > 0 ? 0 : Math.PI;
-          c.beginPath();
-          c.arc(m.x + side * b.w * 0.34, m.y, l.unit * (0.02 + i * 0.016), mid - 0.6, mid + 0.6);
-          c.stroke();
-        }
-      }
-      c.globalAlpha = 1;
     },
   };
 }
@@ -295,7 +280,6 @@ export const PRINCESS_REACTIONS: readonly CharacterReaction[] = [
   { id: 'music', move: 'sway', create: music },
 ];
 
-export const tabbyMeow = meowArcs;
 export const TABBY_PURR: CharacterReaction = { id: 'purr', move: 'purr', create: (s) => burst('tabby', ['heart'], 4, s) };
 
 const MOVES: Record<SpriteMove, { frames: string[]; ms: number; loop?: boolean }> = {
@@ -322,7 +306,7 @@ export function moveSprite(el: HTMLElement, move: SpriteMove, reduced: boolean):
   );
 }
 
-/** When the paws touch down, in seconds; the meow and snow puff wait for it. */
+/** When the paws touch down, in seconds; the thud and snow puff wait for it. */
 export const HOP_LANDS = 0.46;
 
 /** Leaps in from an offset (where the sprite was) and settles at its new resting place. */
