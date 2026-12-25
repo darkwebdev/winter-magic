@@ -7,14 +7,14 @@ Build an immersive, playful, mobile-first winter Christmas scene using original 
 - Only five main tappable elements: Ice Mage, Winter Princess, Tabby, large Christmas tree, and aurora.
 - No snowman, castle, lantern, stand-alone interactive presents, menus, titles, instructions, spell icons, scores, timers, progress bars, visible audio controls or navigation. A couple of tiny decorative gifts under the tree are optional, not interactable.
 - Preserve the illustrated anime/chibi aesthetic and character appearances. Ice Mage stands, brown hair/ears/tail, ice-blue gown, hand extended; Winter Princess stands independently, lighter hair/ears/tail, blue eyes, magenta cape; Tabby sits, grey tabby, serious face, red scarf and antlers.
-- Tree roughly 1.5× mage height in composition, full tree and star visible, behind and offset left. Keep foreground faces and hit targets unobstructed. Use substantial negative space (roughly 35–40%) around the casting hand and sky.
+- Tree roughly 1.5× mage height in composition, full tree and star visible, behind and offset right, with the mage on the left casting into the open sky between them. Keep foreground faces and hit targets unobstructed. Use substantial negative space (roughly 35–40%) around the casting hand and sky.
 - Soft night sky, restrained distant evergreens, snow ground, subtle moving aurora. Quiet idle state: gentle snow, twinkling bulbs and slowly moving aurora.
 - Do not use flattened reference as the runtime background. Independently positioned layers; use the verified `-alpha.png` sprites; see assets/README.md for current asset status. Do not silently regenerate or change character designs.
 
 ## Layout and accessibility
 - Full viewport (use dynamic viewport units with fallback); no scrolling or required rotation. Support iPhone/iPad and desktop, both portrait and landscape, safe areas and resizing.
-- Wide: tree left, mage center-left, tabby and princess foreground/right, ample sky around extended hand.
-- Tall: larger tree upper-left/rear, mage upper-mid/right with room to cast, princess and tabby foreground at staggered heights. Reposition layers rather than shrinking/cropping the entire wide reference. Never crop faces, ears, tree star or hands; avoid overlap stealing hit targets.
+- Wide: mage left, tree right, princess in front of the tree, tabby on the open snow between, ample sky around extended hand.
+- Tall: mage upper-left with room to cast, tree upper-right and a little lower so its narrow tip is level with her hand, princess and tabby foreground at staggered heights. Reposition layers rather than shrinking/cropping the entire wide reference. Never crop faces, ears, tree star or hands; avoid overlap stealing hit targets.
 - Independent accessible, keyboard-operable controls with invisible visual chrome and meaningful aria labels; preserve visible focus for keyboard accessibility when needed, but no permanent UI. Generous touch targets, Pointer Events for simultaneous interaction and petting/drawing, no hover dependency. Respect reduced motion and avoid strobing.
 - Ambient/canvas layers have pointer-events:none unless intentionally interactive. Each target should receive the correct pointer even with overlapping bounding boxes; use shape-aware hit areas if needed.
 

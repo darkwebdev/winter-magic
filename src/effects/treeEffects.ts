@@ -221,7 +221,7 @@ const pulse: EffectDef = {
       // follows the song when there is one, otherwise a slow heartbeat well under strobe speed
       const beat = f.music ?? Math.pow(0.5 + 0.5 * Math.sin(age * TAU * (f.reduced ? 0.4 : 0.9) - 1.5), 2);
       const v = k * (0.3 + 0.7 * beat);
-      lightBulbs(f, (i) => (i % 2 ? '255,190,90' : '255,240,190'), () => v, 1.2 + beat * 0.6);
+      lightBulbs(f, (i) => (i % 2 ? '255,190,90' : '255,240,190'), () => v * 0.85, 1 + beat * 0.35);
       const b = f.layout.boxes.tree;
       glow(f.back, b.x + b.w / 2, b.y + b.h * 0.55, b.w * 0.62, '255,180,90', v * 0.3);
       glow(f.back, f.layout.star.x, f.layout.star.y, b.w * 0.3, WARM, v);
@@ -278,7 +278,7 @@ const auroraLink: EffectDef = {
         for (const m of motes) {
           const q = (m.s + (f.reduced ? 0 : age * 0.22)) % 1;
           if (q > reach) continue;
-          const x = lerp(s.x, sky.x + sky.r, q) + m.off * b.w * 0.06;
+          const x = lerp(s.x, sky.x - sky.r, q) + m.off * b.w * 0.06;
           const y = lerp(s.y, Math.max(12, sky.y - sky.r * 0.8), q) - Math.sin(q * Math.PI) * sky.r * 0.5
             + m.off * b.w * 0.14 + Math.sin(q * 8 + age * 1.6) * b.w * 0.025;
           sparkle(f.back, x, y, b.w * 0.026 * m.size, [WARM, '170,240,255', '210,170,255'][Math.floor(m.s * 97) % 3], k * hump(q, 0.1, 0.3));

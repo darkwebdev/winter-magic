@@ -119,16 +119,17 @@ const shootingStars: EffectDef = {
       duration: 4.6,
       draw(f, age, k) {
         const { hand, unit, w, horizon, boxes } = f.layout;
-        const left = boxes.tree.x + boxes.tree.w * 0.6;
+        const left = hand.x * 0.6;
+        const right = f.layout.tall ? w * 1.1 : boxes.tree.x + boxes.tree.w * 0.45;
         const c = f.back;
         // the first sparks leap out of the hand to call the stars
-        stream(c, f, { x: lerp(hand.x, w, 0.55), y: horizon * 0.12 }, age, k, 0);
+        stream(c, f, { x: f.layout.sky.x, y: horizon * 0.12 }, age, k, 0);
         for (const s of stars) {
           const t = (age - s.delay) / 1.15;
           if (t <= 0 || t >= 1) continue;
           const span = unit * 0.7 * s.len;
           const go = f.reduced ? 0.5 : easeInOut(t);
-          const x = lerp(left, w * 1.1, s.x) - go * span + span * 0.4;
+          const x = lerp(left, right, s.x) - go * span + span * 0.4;
           const y = s.y * horizon * 0.5 + go * span * 0.42;
           const alpha = k * hump(t, 0.2, 0.4);
           const tail = span * 0.42 * (f.reduced ? 0.4 : Math.sin(t * Math.PI));
@@ -156,7 +157,7 @@ const christmasEnchantment: EffectDef = {
     duration: 5,
     draw(f, age, k) {
       const b = f.layout.boxes.tree;
-      stream(f.back, f, { x: b.x + b.w * 0.55, y: b.y + b.h * 0.82 }, age, k, 0.42);
+      stream(f.back, f, { x: b.x + b.w * 0.4, y: b.y + b.h * 0.7 }, age, k, 0.2);
       if (age > 0.6) bulbWave(f, age - 0.6, k);
     },
   }),
@@ -213,7 +214,7 @@ const frozenButterflies: EffectDef = {
       draw(f, age, k) {
         const { hand, unit, w, h, horizon, boxes } = f.layout;
         // resting lanes: snow in the foreground, and open air beside the hand
-        const air = Math.min(boxes.princess.y, horizon) - unit * 0.07;
+        const air = horizon - unit * 0.2;
         const { sky } = f.layout;
         for (const b of flock) {
           const t = age - b.delay;
@@ -221,8 +222,8 @@ const frozenButterflies: EffectDef = {
           const lane = b.high === 0
             ? { x: b.nx * w, y: h - unit * 0.055 }
             : f.layout.tall
-              ? { x: lerp(sky.x - sky.r, w - unit * 0.06, b.nx), y: sky.y + sky.r * (b.high === 1 ? 0.95 : 0.1) }
-              : { x: lerp(hand.x + unit * 0.05, w - unit * 0.06, b.nx), y: b.high === 1 ? air : air - unit * 0.17 };
+              ? { x: lerp(sky.x - sky.r * 1.2, sky.x + sky.r * 1.2, b.nx), y: sky.y + sky.r * (b.high === 1 ? 0.95 : 0.1) }
+              : { x: lerp(hand.x + unit * 0.05, boxes.tree.x + boxes.tree.w * 0.3, b.nx), y: b.high === 1 ? air : air - unit * 0.17 };
           const go = easeInOut(t / 1.7);
           const drift = f.reduced ? 0.25 : 1;
           const x = lerp(hand.x, lane.x, go) + Math.sin(t * 1.3 + b.phase) * unit * 0.05 * drift * go;

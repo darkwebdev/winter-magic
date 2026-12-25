@@ -14,13 +14,13 @@ export const PALETTES: [RGB, RGB][] = [
 interface Ribbon { x0: number; y0: number; x1: number; y1: number; height: number; phase: number; strength: number }
 
 const WIDE: Ribbon[] = [
-  { x0: 0.4, y0: 0.62, x1: 1.02, y1: 0.02, height: 0.36, phase: 0, strength: 1 },
-  { x0: 0.5, y0: 0.92, x1: 1.08, y1: 0.4, height: 0.32, phase: 2.4, strength: 0.75 },
-  { x0: -0.05, y0: 0.42, x1: 0.62, y1: 0.12, height: 0.26, phase: 4.1, strength: 0.4 },
+  { x0: 0.16, y0: 0.6, x1: 0.98, y1: 0.02, height: 0.36, phase: 0, strength: 1 },
+  { x0: 0.24, y0: 0.94, x1: 1.08, y1: 0.4, height: 0.32, phase: 2.4, strength: 0.75 },
+  { x0: -0.05, y0: 0.34, x1: 0.5, y1: 0.06, height: 0.26, phase: 4.1, strength: 0.4 },
 ];
 const TALL: Ribbon[] = [
-  { x0: 0.3, y0: 0.4, x1: 1.08, y1: 0.08, height: 0.24, phase: 0, strength: 1 },
-  { x0: 0.38, y0: 0.68, x1: 1.12, y1: 0.36, height: 0.24, phase: 2.4, strength: 0.75 },
+  { x0: 0.1, y0: 0.42, x1: 1.08, y1: 0.08, height: 0.24, phase: 0, strength: 1 },
+  { x0: 0.3, y0: 0.68, x1: 1.12, y1: 0.36, height: 0.24, phase: 2.4, strength: 0.75 },
   { x0: -0.08, y0: 0.22, x1: 0.7, y1: 0.04, height: 0.16, phase: 4.1, strength: 0.5 },
 ];
 

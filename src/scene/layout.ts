@@ -42,7 +42,7 @@ export function computeLayout(w: number, h: number, safe: Insets = NO_INSETS): S
 function wide(w: number, h: number, safe: Insets): SceneLayout {
   const innerW = w - safe.left - safe.right;
   const unit = Math.min(h - safe.top - safe.bottom * 0.5, innerW / 1.36);
-  const contentW = Math.min(innerW, unit * 2.25);
+  const contentW = Math.min(innerW, unit * 2.04);
   const x0 = safe.left + (innerW - contentW) / 2;
   const base = h - safe.bottom * 0.5;
   // 0 on 4:3 screens, 1 on 16:9, a little more on long phones
@@ -50,20 +50,20 @@ function wide(w: number, h: number, safe: Insets): SceneLayout {
   const X = (narrow: number, spread: number) => x0 + (narrow + spread * s) * unit;
 
   const boxes = {
-    tree: place('tree', 0.8 * unit, X(0.015, 0.05), base - 0.13 * unit),
-    mage: place('mage', 0.54 * unit, X(0.23, 0.05), base - 0.065 * unit),
-    tabby: place('tabby', 0.33 * unit, X(0.82, 0.18), base - 0.03 * unit),
-    princess: place('princess', 0.42 * unit, X(1.05, 0.32), base - 0.05 * unit),
+    tree: place('tree', 0.8 * unit, X(0.745, 0.41), base - 0.13 * unit),
+    mage: place('mage', 0.54 * unit, X(0.02, 0.03), base - 0.065 * unit),
+    tabby: place('tabby', 0.33 * unit, X(0.56, 0.2), base - 0.03 * unit),
+    princess: place('princess', 0.42 * unit, X(1.06, 0.37), base - 0.05 * unit),
   };
   const hand = at(boxes.mage, HAND);
+  const star = at(boxes.tree, STAR);
   return {
-    w, h, tall: false, unit, boxes, hand,
+    w, h, tall: false, unit, boxes, hand, star,
     horizon: base - 0.3 * unit,
-    star: at(boxes.tree, STAR),
     tabbyRange: [boxes.mage.x + boxes.mage.w + 0.01 * unit, boxes.princess.x - boxes.tabby.w * 0.88],
-    gift: { x: boxes.tree.x + 0.22 * boxes.tree.w, y: boxes.tree.y + boxes.tree.h * 1.03 },
-    sky: { x: (hand.x + w - safe.right) / 2, y: base - 0.74 * unit, r: 0.19 * unit },
-    arch: { x: (boxes.tabby.x + boxes.princess.x + boxes.princess.w) / 2, y: base - 0.2 * unit, r: 0.27 * unit },
+    gift: { x: boxes.tree.x + 0.2 * boxes.tree.w, y: boxes.tree.y + boxes.tree.h * 1.03 },
+    sky: { x: hand.x + (star.x - hand.x) * 0.46, y: base - 0.76 * unit, r: 0.17 * unit },
+    arch: { x: boxes.tabby.x + boxes.tabby.w / 2, y: base - 0.17 * unit, r: 0.25 * unit },
   };
 }
 
@@ -72,28 +72,30 @@ function tall(w: number, h: number, safe: Insets): SceneLayout {
   const unit = Math.min(innerW, h * 0.585);
   const contentW = Math.min(innerW, unit * 1.3);
   const x0 = safe.left + (innerW - contentW) / 2;
-  // small enough that her casting hand clears the branches into open sky
-  const mageH = 0.66 * unit;
+  // the tree stands lower than the mage, so her hand is level with its narrow tip and has open sky
+  const mageH = 0.57 * unit;
+  const mageBottom = h * 0.66;
+  const treeH = 0.84 * unit;
+  const treeW = (treeH * SPRITES.tree.width) / SPRITES.tree.height;
   const princessH = 0.52 * unit;
   const princessW = (princessH * SPRITES.princess.width) / SPRITES.princess.height;
 
   const boxes = {
-    tree: place('tree', 0.99 * unit, x0 + 0.01 * contentW, h * 0.7),
-    mage: place('mage', mageH, x0 + 0.2 * contentW, h * 0.735),
+    tree: place('tree', treeH, x0 + 0.995 * contentW - treeW, mageBottom + 0.28 * mageH),
+    mage: place('mage', mageH, x0 + 0.01 * contentW, mageBottom),
     tabby: place('tabby', 0.4 * unit, x0 + 0.13 * contentW, h * 0.945 - safe.bottom * 0.4),
     princess: place('princess', princessH, x0 + 0.985 * contentW - princessW, h * 0.905 - safe.bottom * 0.4),
   };
   const star = at(boxes.tree, STAR);
   const skyTop = safe.top;
-  const skyH = boxes.mage.y - skyTop;
-  const skyW = w - safe.right - star.x;
+  const skyH = Math.min(boxes.mage.y, boxes.tree.y) - skyTop;
   return {
     w, h, tall: true, unit, boxes, star,
     hand: at(boxes.mage, HAND),
     horizon: h * 0.6,
     tabbyRange: [x0 + 0.02 * contentW, boxes.princess.x - boxes.tabby.w * 1.02],
     gift: { x: (boxes.tabby.x + boxes.tabby.w + boxes.princess.x) / 2, y: boxes.princess.y + boxes.princess.h },
-    sky: { x: star.x + skyW * 0.56, y: skyTop + skyH * 0.5, r: Math.min(skyW * 0.34, skyH * 0.4) },
+    sky: { x: x0 + contentW * 0.5, y: skyTop + skyH * 0.5, r: Math.min(unit * 0.3, skyH * 0.4) },
     arch: { x: boxes.tabby.x + boxes.tabby.w * 0.5, y: boxes.tabby.y + boxes.tabby.h * 0.9, r: 0.24 * unit },
   };
 }
