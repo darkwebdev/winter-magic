@@ -49,14 +49,20 @@ for (const [width, height] of SIZES) {
   });
 }
 
-test('the mage deals eight spells, then the scene returns to idle', async ({ page }) => {
+test('the mage deals twelve spells and the princess ten surprises, then the scene returns to idle', async ({ page }) => {
   await open(page);
   const seen = new Set<string | null>();
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     await page.mouse.click(...(await spot(page, 'mage', 0.47, 0.6)));
     seen.add(await scene(page).getAttribute('data-effect'));
   }
-  expect(seen.size).toBe(8);
+  expect(seen.size).toBe(12);
+  const joys = new Set<string | null>();
+  for (let i = 0; i < 10; i++) {
+    await page.mouse.click(...(await spot(page, 'princess', 0.45, 0.6)));
+    joys.add(await scene(page).getAttribute('data-princess'));
+  }
+  expect(joys.size).toBe(10);
   await expect(scene(page)).not.toHaveAttribute('data-effect', /.+/, { timeout: 9000 });
 });
 

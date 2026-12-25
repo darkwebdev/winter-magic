@@ -240,3 +240,117 @@ export function butterfly(ctx: Ctx, x: number, y: number, r: number, flap: numbe
   ctx.fill();
   ctx.restore();
 }
+
+export function bubble(ctx: Ctx, x: number, y: number, r: number, alpha: number): void {
+  const img = stamp('bubble', 192, (c, s) => {
+    const R = s * 0.92;
+    const g = c.createRadialGradient(0, 0, R * 0.55, 0, 0, R);
+    g.addColorStop(0, 'rgba(190,225,255,0.06)');
+    g.addColorStop(0.8, 'rgba(190,225,255,0.28)');
+    g.addColorStop(1, 'rgba(240,250,255,0.85)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, 0, R, 0, TAU);
+    c.fill();
+    c.lineCap = 'round';
+    c.lineWidth = s * 0.09;
+    c.strokeStyle = 'rgba(255,255,255,0.9)';
+    c.beginPath();
+    c.arc(0, 0, R * 0.74, Math.PI * 1.1, Math.PI * 1.4);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,190,240,0.55)';
+    c.beginPath();
+    c.arc(0, 0, R * 0.78, 0.2, 0.9);
+    c.stroke();
+  });
+  put(ctx, img, x, y, r, alpha);
+}
+
+export function blossom(ctx: Ctx, x: number, y: number, r: number, fill: string, alpha: number, rot = 0): void {
+  const img = stamp(`blossom${fill}`, 128, (c, s) => {
+    c.shadowColor = 'rgba(40,20,90,0.35)';
+    c.shadowBlur = 5;
+    c.strokeStyle = 'rgba(255,255,255,0.75)';
+    c.lineWidth = s * 0.05;
+    c.fillStyle = fill;
+    for (let i = 0; i < 5; i++) {
+      c.save();
+      c.rotate((i * TAU) / 5);
+      c.beginPath();
+      c.ellipse(0, -s * 0.48, s * 0.29, s * 0.38, 0, 0, TAU);
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+    c.shadowBlur = 0;
+    c.fillStyle = '#ffe27a';
+    c.beginPath();
+    c.arc(0, 0, s * 0.22, 0, TAU);
+    c.fill();
+  });
+  put(ctx, img, x, y, r, alpha, rot);
+}
+
+export function candyCane(ctx: Ctx, x: number, y: number, r: number, alpha: number, rot = 0): void {
+  const img = stamp('cane', 160, (c, s) => {
+    const path = () => {
+      c.beginPath();
+      c.moveTo(s * 0.22, s * 0.8);
+      c.lineTo(s * 0.22, -s * 0.3);
+      c.arc(-s * 0.1, -s * 0.3, s * 0.32, 0, Math.PI, true);
+    };
+    c.lineCap = 'round';
+    c.shadowColor = 'rgba(30,10,60,0.4)';
+    c.shadowBlur = 5;
+    c.strokeStyle = '#fff';
+    c.lineWidth = s * 0.3;
+    path();
+    c.stroke();
+    c.shadowBlur = 0;
+    c.lineCap = 'butt';
+    c.strokeStyle = '#e8304a';
+    c.lineWidth = s * 0.24;
+    c.setLineDash([s * 0.16, s * 0.18]);
+    path();
+    c.stroke();
+  });
+  put(ctx, img, x, y, r, alpha, rot);
+}
+
+export function note(ctx: Ctx, x: number, y: number, r: number, fill: string, alpha: number, rot = 0): void {
+  const img = stamp(`note${fill}`, 128, (c, s) => {
+    c.shadowColor = 'rgba(30,20,90,0.5)';
+    c.shadowBlur = 5;
+    c.fillStyle = c.strokeStyle = fill;
+    c.lineWidth = s * 0.13;
+    c.lineCap = c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(-s * 0.2, s * 0.5);
+    c.lineTo(-s * 0.2, -s * 0.6);
+    c.lineTo(s * 0.55, -s * 0.75);
+    c.lineTo(s * 0.55, s * 0.35);
+    c.stroke();
+    for (const [nx, ny] of [[-0.4, 0.52], [0.35, 0.37]]) {
+      c.beginPath();
+      c.ellipse(nx * s, ny * s, s * 0.25, s * 0.18, -0.35, 0, TAU);
+      c.fill();
+    }
+  });
+  put(ctx, img, x, y, r, alpha, rot);
+}
+
+export function snowball(ctx: Ctx, x: number, y: number, r: number, alpha: number): void {
+  const img = stamp('snowball', 96, (c, s) => {
+    const g = c.createRadialGradient(-s * 0.3, -s * 0.35, s * 0.1, 0, 0, s * 0.85);
+    g.addColorStop(0, '#fff');
+    g.addColorStop(0.6, '#eaf3ff');
+    g.addColorStop(1, '#a9c6f5');
+    c.shadowColor = 'rgba(20,30,100,0.45)';
+    c.shadowBlur = 6;
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, 0, s * 0.82, 0, TAU);
+    c.fill();
+  });
+  put(ctx, img, x, y, r, alpha);
+}

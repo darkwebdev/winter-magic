@@ -114,7 +114,7 @@ export class SceneEngine {
         const joy = this.joys.next();
         this.react(joy.create(this.seed++));
         this.move('princess', joy.move);
-        this.audio.play('giggle');
+        this.audio.play(`princess-${joy.id}`, 'giggle');
         this.note('princess', joy.id);
         break;
       }

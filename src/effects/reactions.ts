@@ -1,7 +1,9 @@
 import type { SpriteKey } from '../scene/sprites';
 import { MOUTH } from '../scene/sprites';
 import { at, type SceneLayout } from '../scene/layout';
-import { easeOut, flake, glow, heart, hump, sparkle, star, TAU, type Ctx } from './draw';
+import {
+  blossom, candyCane, clamp01, easeBack, easeInOut, easeOut, flake, glow, heart, hump, note, snowball, sparkle, star, TAU, type Ctx,
+} from './draw';
 import { PALETTES } from './aurora';
 import { rng } from './rng';
 
@@ -57,6 +59,154 @@ function ring(key: SpriteKey, seed: number): Reaction {
         if (i % 2) star(c, x, y, l.unit * 0.02 * (0.7 + s * 0.6), GOLDS[i % 3], hump(t, 0.15, 0.5), a);
         else flake(c, x, y, l.unit * 0.022 * (0.7 + s * 0.6), i, hump(t, 0.15, 0.5), a);
       });
+    },
+  };
+}
+
+const PETALS = ['#ff86b8', '#c58bff', '#ffb0a0', '#8fb8ff'];
+
+/** Flowers open in the snow around her feet, then drift away as petals of light. */
+function flowers(seed: number): Reaction {
+  const r = rng(seed);
+  const n = 11;
+  const all = Array.from({ length: n }, (_, i) => ({ x: i / (n - 1), y: r(), delay: 0.1 + Math.abs(i - 5) * 0.09, size: 0.75 + r() * 0.5, rot: r() * TAU, c: PETALS[i % 4] }));
+  return {
+    duration: 2.8,
+    draw(c, l, age, reduced) {
+      const b = l.boxes.princess;
+      for (const p of all) {
+        const t = age - p.delay;
+        if (t <= 0) continue;
+        const leave = easeInOut((age - 2.1) / 0.7);
+        const x = b.x + b.w * (-0.3 + p.x * 1.5);
+        const y = b.y + b.h * (0.97 + (p.y - 0.5) * 0.09 - leave * 0.1);
+        blossom(c, x, y, l.unit * 0.026 * p.size * easeBack(t / 0.45), p.c, 1 - leave, p.rot + (reduced ? 0 : t * 0.35));
+        sparkle(c, x, y - l.unit * 0.03 * easeOut(t / 0.8), l.unit * 0.014, '255,225,245', hump(t / 0.8, 0.1, 0.6), t);
+      }
+    },
+  };
+}
+
+/** Three snowballs juggled over her head, the last toss bursting into flakes. */
+function juggle(): Reaction {
+  return {
+    duration: 2.7,
+    draw(c, l, age, reduced) {
+      const b = l.boxes.princess;
+      const cx = b.x + b.w * 0.45;
+      const base = b.y - b.h * 0.01;
+      for (let i = 0; i < 3; i++) {
+        const q = age * (reduced ? 0.5 : 1.05) + i / 3;
+        const t = q % 1;
+        const side = Math.floor(q) % 2 ? 1 : -1;
+        const x = cx + side * b.w * 0.36 * (t * 2 - 1);
+        const y = base - Math.sin(t * Math.PI) * b.h * (reduced ? 0.12 : 0.3);
+        const out = clamp01((age - 2.1) / 0.6);
+        snowball(c, x, y, l.unit * 0.025 * easeBack(age / 0.3), out > 0 ? 0 : 1);
+        for (let j = 0; j < 7 && out > 0; j++) {
+          const a = (j / 7) * TAU + i;
+          const d = l.unit * 0.07 * easeOut(out);
+          flake(c, x + Math.cos(a) * d, y + Math.sin(a) * d, l.unit * 0.015, j, 1 - out, a + out);
+        }
+      }
+    },
+  };
+}
+
+function confetti(seed: number): Reaction {
+  const r = rng(seed);
+  const COLORS = ['#ff6fa8', '#ffd75e', '#7fd8ff', '#a98bff', '#8df0b4', '#ffffff'];
+  const bits = Array.from({ length: 46 }, (_, i) => ({ side: i % 2 ? 1 : -1, vx: 0.08 + r() * 0.55, vy: 0.75 + r() * 0.6, c: COLORS[i % 6], spin: 4 + r() * 6, phase: r() * TAU, size: 0.7 + r() * 0.6 }));
+  return {
+    duration: 2.3,
+    draw(c, l, age, reduced) {
+      const b = l.boxes.princess;
+      const s = reduced ? 0.4 : 1;
+      for (const p of bits) {
+        // thrown up beside her, then fluttering down
+        const x = b.x + b.w * (0.5 + p.side * (0.42 + p.vx * easeOut(age / 1.2) * s)) + Math.sin(age * 4 + p.phase) * l.unit * 0.008;
+        const y = b.y + b.h * (0.45 - (p.vy * age * 1.25 - 0.62 * age * age) * s);
+        c.save();
+        c.globalAlpha = hump(age / 2.3, 0.03, 0.3);
+        c.translate(x, y);
+        c.rotate(p.phase + age * p.spin * 0.4);
+        c.scale(1, reduced ? 1 : Math.cos(age * p.spin + p.phase));
+        c.fillStyle = p.c;
+        const w = l.unit * 0.017 * p.size;
+        c.fillRect(-w / 2, -w * 0.3, w, w * 0.6);
+        c.restore();
+      }
+    },
+  };
+}
+
+/** Heart balloons on strings float up from her raised hand. */
+function balloons(seed: number): Reaction {
+  const r = rng(seed);
+  const all = [0, 1, 2].map((i) => ({ dx: (i - 1) * 0.3, delay: i * 0.22, c: ['#ff6f9f', '#ffd0e4', '#b58bff'][i], phase: r() * TAU, size: i === 0 ? 1.1 : 0.9 }));
+  return {
+    duration: 3,
+    draw(c, l, age, reduced) {
+      const b = l.boxes.princess;
+      for (const p of all) {
+        const t = (age - p.delay) / 2.5;
+        if (t <= 0 || t >= 1) continue;
+        const alpha = hump(t, 0.08, 0.35);
+        const R = l.unit * 0.042 * p.size * easeBack(t * 5);
+        const x = b.x + b.w * (0.12 + p.dx * easeOut(t * 1.5)) + Math.sin(age * 2 + p.phase) * l.unit * 0.012;
+        const y = b.y + b.h * (0.16 - (reduced ? 0.2 : 0.62) * Math.pow(t, 1.15)) - R;
+        c.globalAlpha = alpha * 0.85;
+        c.strokeStyle = '#fff';
+        c.lineWidth = Math.max(1, l.unit * 0.0028);
+        c.beginPath();
+        c.moveTo(x, y + R * 0.75);
+        c.quadraticCurveTo(x + Math.sin(age * 3 + p.phase) * R * 0.5, y + R * 1.5, x, y + R * 2.3);
+        c.stroke();
+        c.globalAlpha = 1;
+        heart(c, x, y, R, p.c, alpha, Math.sin(age * 2 + p.phase) * 0.12);
+      }
+    },
+  };
+}
+
+function candy(seed: number): Reaction {
+  const r = rng(seed);
+  const all = Array.from({ length: 12 }, (_, i) => ({ side: i % 2 ? 1 : -1, x: r(), delay: r() * 0.7, spin: (r() - 0.5) * 5, size: 0.8 + r() * 0.5, cane: i % 3 !== 2, v: i }));
+  return {
+    duration: 2.5,
+    draw(c, l, age, reduced) {
+      const b = l.boxes.princess;
+      for (const p of all) {
+        const t = (age - p.delay) / 1.7;
+        if (t <= 0 || t >= 1) continue;
+        // falls beside her and bounces once on the snow
+        const drop = t < 0.6 ? (t / 0.6) ** 2 : 1 - Math.sin(((t - 0.6) / 0.4) * Math.PI) * 0.12;
+        const x = b.x + b.w * (0.5 + p.side * (0.42 + p.x * 0.4 + t * 0.08));
+        const y = b.y + b.h * (reduced ? 0.75 + 0.2 * drop : -0.3 + 1.24 * drop);
+        const size = l.unit * 0.034 * p.size;
+        const alpha = hump(t, 0.1, 0.25);
+        if (p.cane) candyCane(c, x, y, size, alpha, reduced ? 0.2 : p.spin * t);
+        else star(c, x, y, size * 0.8, GOLDS[p.v % 3], alpha, p.spin * t);
+      }
+    },
+  };
+}
+
+function music(seed: number): Reaction {
+  const r = rng(seed);
+  const COLORS = ['#ffe27a', '#ff9ad5', '#9fe0ff', '#c9a8ff'];
+  const all = Array.from({ length: 9 }, (_, i) => ({ side: i % 2 ? 1 : -1, delay: i * 0.17, phase: r() * TAU, size: 0.8 + r() * 0.45, c: COLORS[i % 4] }));
+  return {
+    duration: 2.9,
+    draw(c, l, age, reduced) {
+      const b = l.boxes.princess;
+      for (const p of all) {
+        const t = (age - p.delay) / 1.5;
+        if (t <= 0 || t >= 1) continue;
+        const x = b.x + b.w * (0.5 + p.side * (0.38 + 0.3 * easeOut(t))) + Math.sin(t * 7 + p.phase) * l.unit * 0.014 * (reduced ? 0 : 1);
+        const y = b.y + b.h * (0.32 - (reduced ? 0.15 : 0.5) * t);
+        note(c, x, y, l.unit * 0.032 * p.size * easeBack(t * 4), p.c, hump(t, 0.1, 0.4), Math.sin(t * 5 + p.phase) * 0.25);
+      }
     },
   };
 }
@@ -124,7 +274,7 @@ export function castGlow(): Reaction {
   };
 }
 
-export type SpriteMove = 'bounce' | 'giggle' | 'surprise' | 'twirl' | 'cast' | 'shake' | 'purr';
+export type SpriteMove = 'bounce' | 'giggle' | 'surprise' | 'twirl' | 'hops' | 'sway' | 'float' | 'cast' | 'shake' | 'purr';
 
 export interface CharacterReaction {
   id: string;
@@ -137,6 +287,12 @@ export const PRINCESS_REACTIONS: readonly CharacterReaction[] = [
   { id: 'giggle', move: 'giggle', create: (s) => burst('princess', ['star', 'sparkle'], 14, s) },
   { id: 'surprise', move: 'surprise', create: (s) => ring('princess', s) },
   { id: 'twirl', move: 'twirl', create: (s) => burst('princess', ['heart', 'star', 'sparkle'], 15, s) },
+  { id: 'flowers', move: 'sway', create: flowers },
+  { id: 'juggle', move: 'giggle', create: juggle },
+  { id: 'confetti', move: 'hops', create: confetti },
+  { id: 'balloons', move: 'float', create: balloons },
+  { id: 'candy', move: 'surprise', create: candy },
+  { id: 'music', move: 'sway', create: music },
 ];
 
 export const tabbyMeow = meowArcs;
@@ -147,6 +303,9 @@ const MOVES: Record<SpriteMove, { frames: string[]; ms: number; loop?: boolean }
   giggle: { ms: 1000, frames: ['none', 'rotate(-3deg)', 'rotate(3deg) scale(1.02,.98)', 'rotate(-3deg)', 'rotate(2.5deg) scale(1.02,.98)', 'rotate(-1.5deg)', 'none'] },
   surprise: { ms: 900, frames: ['none', 'scale(1.09,.88)', 'translateY(-14%) scale(.94,1.08)', 'translateY(-12%) scale(.96,1.05)', 'scale(1.05,.95)', 'none'] },
   twirl: { ms: 1150, frames: ['none', 'translateY(-3%) rotate(-6deg)', 'translateY(-7%) rotate(6deg)', 'translateY(-7%) rotate(-5deg)', 'translateY(-2%) rotate(3deg)', 'none'] },
+  hops: { ms: 1500, frames: ['none', 'scale(1.06,.93)', 'translateY(-10%)', 'scale(1.05,.94)', 'translateY(-12%) rotate(3deg)', 'scale(1.05,.94)', 'translateY(-8%) rotate(-3deg)', 'scale(1.03,.97)', 'none'] },
+  sway: { ms: 2200, frames: ['none', 'rotate(-3.5deg)', 'rotate(3.5deg)', 'rotate(-3.5deg)', 'rotate(3.5deg)', 'rotate(-2deg)', 'none'] },
+  float: { ms: 2400, frames: ['none', 'scale(1.04,.95)', 'translateY(-7%) rotate(-2deg)', 'translateY(-12%) rotate(2deg)', 'translateY(-8%) rotate(-1.5deg)', 'scale(1.03,.97)', 'none'] },
   cast: { ms: 700, frames: ['none', 'rotate(-1.4deg) scale(1.005,.99)', 'rotate(1.8deg) scale(1,1.015)', 'none'] },
   shake: { ms: 900, frames: ['none', 'rotate(-1.3deg)', 'rotate(1.3deg)', 'rotate(-1deg)', 'rotate(.8deg)', 'rotate(-.4deg)', 'none'] },
   purr: { ms: 260, loop: true, frames: ['none', 'translateX(.5%) scale(1.008,.996)', 'none', 'translateX(-.5%) scale(1.008,.996)', 'none'] },

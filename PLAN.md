@@ -43,7 +43,7 @@ Read [AGENTS.md](AGENTS.md) for the complete interaction and design specificatio
 - [x] Princess: localized bounce, sparkles/hearts, happy reactions; no dialogue. Tabby: tap to meow; pet to purr; keep grumpy expression; no invented articulated body parts. Aurora: touch ribbon to smoothly change color/flow.
 - [x] Distinguish tap versus drag; support two simultaneous touches. Exactly one large effect at a time; localized reactions may coexist. No permanent objects added by spells.
 
-**Acceptance:** Every object reacts, mage/tree bags cycle through eight distinct effects, rapid taps replace effects safely, petting and drawing work, touch and keyboard work without hover, and the idle scene returns calmly.
+**Acceptance:** Every object reacts, mage/princess/tree bags deal all their effects before repeating, rapid taps replace effects safely, petting and drawing work, touch and keyboard work without hover, and the idle scene returns calmly.
 
 ### M4 — Audio (optional until media delivered)
 - [ ] First successful user gesture starts the original song if supplied and still performs the intended interaction; subsequent taps never restart it. Loop music; layer independent gentle sound effects with lower volume.

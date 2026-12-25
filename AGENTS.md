@@ -20,7 +20,7 @@ Build an immersive, playful, mobile-first winter Christmas scene using original 
 - Ambient/canvas layers have pointer-events:none unless intentionally interactive. Each target should receive the correct pointer even with overlapping bounding boxes; use shape-aware hit areas if needed.
 
 ## Interactions
-Ice Mage: each tap triggers a different spell, shuffled without replacement (all eight before repeats; avoid boundary repeats). Brief cast glow; 3–5 second effects. Repeated taps replace/fade the previous large effect immediately; no cooldown, penalty or menu. Anchor emission to the extended hand.
+Ice Mage: each tap triggers a different spell, shuffled without replacement (all twelve before repeats; avoid boundary repeats). Brief cast glow; 3–5 second effects. Repeated taps replace/fade the previous large effect immediately; no cooldown, penalty or menu. Anchor emission to the extended hand.
 1. Snowflake storm: intricate snowflakes spiral outward.
 2. Ice crystals: grow from snowy ground, sparkle, dissolve.
 3. Aurora magic: ribbons intensify the northern lights.
@@ -29,11 +29,15 @@ Ice Mage: each tap triggers a different spell, shuffled without replacement (all
 6. Ice sculpture: a temporary crystalline arch or spire (replacement for removed castle; not a persistent object).
 7. Frozen butterflies: ice-like butterflies flutter near the foreground.
 8. Frozen heart: a sparkling snow-particle heart in the sky.
+9. Frozen fireworks: soft bursts of snowflakes and sparks across the sky, never flashing.
+10. Ice bird: a crystal bird flies from the hand and away over the tree, trailing glitter.
+11. Giant snowflake: one huge crystal snowflake grows arm by arm and slowly turns.
+12. Ice bubbles: bubbles with a snowflake inside float up and pop.
 Dragging across open snow/sky draws short-lived magical ice trails; ensure this does not steal character taps.
 
 Christmas tree: full tree tappable; shuffled effects without repetition: rainbow light overlay, gold sparkle spiral, snow shaken from branches, star burst/shooting stars, ornament bounce illusion, lights pulsing with music when available, temporary magical gift surprise, aurora-color connection. Keep gifts decorative at rest. The mage's tree spell uses the same tree effect system.
 
-Winter Princess: randomized small reactions such as excited bounce, giggle, heart/star particles, playful surprise. No spoken dialogue. Use whole-sprite squash/bounce only until alternate poses exist.
+Winter Princess: randomized small reactions such as excited bounce, giggle, heart/star particles, playful surprise, flowers in the snow, juggled snowballs, confetti, heart balloons, candy canes and music notes (all ten before repeats). Nothing may cover her face or stay behind. No spoken dialogue. Use whole-sprite squash/bounce only until alternate poses exist.
 
 Tabby: tap to meow with a bouncy hop that lands a little to a random side, where he stays; stroke to purr; keep serious facial expression. Ear/tail/antler motion requires actual separate layers or alternate poses; do not fake articulation by distorting face. Use gentle whole-sprite movement as initial fallback.
 
@@ -52,7 +56,7 @@ Aurora: each tap on a sky ribbon changes its colors, bends it into the next shap
 - Do not accidentally publish photos, original names, local config, tokens, private messages, or personal identifiers. Avoid names in filenames and commit messages too. Never fetch protected music; use only supplied/authorized media. Artwork source is already user-provided; do not add third-party franchise logos or characters.
 
 ## Acceptance checks
-- All five objects tappable with distinct reactions; every spell bag cycles through eight without repeat.
+- All five objects tappable with distinct reactions; every bag deals all its effects without repeat.
 - Portrait and landscape at common mobile sizes plus desktop: no horizontal/vertical overflow or cropped essential artwork; 35–40% negative space target; large tree visible.
 - Two touches in parallel; no hover-only behavior; keyboard access.
 - Actual alpha sprites, no checkerboard/halos; blank landscape background available; no duplicate characters in background.

@@ -173,3 +173,67 @@ pulse = np.exp(-((phase % 1) / .16)) * (1 - np.exp(-((phase % 1) / .02)))
 breath = smooth(t, 0, .25) * (1 - smooth(t, 1.0, 1.2)) * .8 + smooth(t, 1.3, 1.6) * (1 - smooth(t, 2.2, 2.6))
 o = (noise(d, lambda s: 210, .5) + .55 * noise(d, lambda s: 620 if s < 1.2 else 480, .5)) * pulse * breath + noise(d, lambda s: 1500, .6) * breath * .02
 save("purr", o, .6)
+
+# --- more spells ---
+m = Mix(4)
+for i in range(7):  # one soft thump and shower of glass for every burst, in time with the picture
+    at = .55 + i * .44; c = T(.3); pan = -.6 + .2 * ((i * 3) % 7)
+    d = .42; u = T(d); m.add(noise(d, lambda s: 900 + 3200 * s, .35) * smooth(u, 0, .3) * (1 - smooth(u, .34, d)), at - .45, .16, pan)
+    m.add(np.sin(2 * np.pi * np.cumsum(70 + 90 * np.exp(-c / .03)) / SR) * env(c, .004, .07), at, .5, pan)
+    for j in range(6): m.add(bell(note(int(R.integers(5, 14))), .4, .8), at + .03 + .05 * j, .2, np.clip(pan + R.uniform(-.3, .3), -1, 1))
+save("frozen-fireworks", m.reverb(.3))
+
+m = Mix(4)
+for i in range(4):
+    d = .55; t = T(d); m.add(noise(d, lambda s: 700 + 900 * np.sin(np.pi * s / d), .5) * np.sin(np.pi * t / d) ** 2, .25 + .8 * i, .4, -.6 + .35 * i)
+for i, s in enumerate((5, 8, 7, 10, 9, 12)):
+    d = .16; t = T(d); m.add(glide(note(s) * (1 + .12 * np.sin(np.pi * t / d)), env(t, .01, .06), ((1, 1), (2, .15))), .5 + (i // 2) * .85 + (i % 2) * .16, .35, -.5 + .2 * i)
+save("ice-bird", sparkle(m, .4, 3, 12, gain=.13).reverb(.35))
+
+m = Mix(3.6)
+for i, s in enumerate((0, 2, 3, 5, 7, 8, 10)): m.add(bell(note(s), .9, 1.5), .4 + .17 * i, .4, (-1) ** i * .4)
+for s in (0, 3, 5): m.add(pad(note(s, 329.63), 2.6, .8), .5, .3)
+for s in (8, 10, 13): m.add(bell(note(s), 1.5), 1.75, .3)
+save("giant-snowflake", m.reverb(.35))
+
+m = Mix(4.2)
+def plop(at, s, gain, pan):
+    d = .11; t = T(d); m.add(glide(note(s, 329.63) * (.7 + .8 * (t / d) ** 1.5), env(t, .004, .04)), at, gain, pan)
+for i in range(14): plop(.05 + .12 * i, int(R.integers(2, 9)), .5, R.uniform(-.6, .6))
+for i in range(12):
+    at = 2.4 + i * .13 + R.uniform(0, .05); plop(at, int(R.integers(8, 13)), .3, R.uniform(-.7, .7)); m.add(bell(note(int(R.integers(7, 14))), .3, .5), at + .03, .16, R.uniform(-.7, .7))
+save("ice-bubbles", m.reverb(.2))
+
+# --- more princess surprises ---
+def pluck(f, d=.5): t = T(d); return sum(np.sin(2 * np.pi * f * k * t) / k ** 1.5 * np.exp(-t * k / .13) for k in (1, 2, 3, 4)) * np.minimum(t / .003, 1)
+m = Mix(2.4)
+for i, s in enumerate((0, 2, 4, 5, 7, 9, 10)): m.add(pluck(note(s, 659.26)), .1 + .11 * i, .45, -.5 + .16 * i)
+save("princess-flowers", sparkle(m, .9, 2, 7, gain=.13).reverb(.25))
+
+m = Mix(2.8)
+for i in range(6):
+    d = .22; t = T(d); m.add(glide(note([0, 3, 5][i % 3], 329.63) * (1 + .7 * np.sin(np.pi * t / d * .5)), env(t, .006, .08), ((1, 1), (2, .3))), .05 + .33 * i, .5, (-1) ** i * .4)
+for i in range(6): m.add(bell(note(8 + i), .4), 2.12 + .04 * i, .22, -.4 + .15 * i)
+save("princess-juggle", m.reverb(.2))
+
+m = Mix(2); c = T(.12)
+m.add(noise(.12, lambda s: 1400, 1.0) * env(c, .001, .02), .02, 1.1); c = T(.2); m.add(np.sin(2 * np.pi * np.cumsum(110 + 260 * np.exp(-c / .02)) / SR) * env(c, .002, .05), .02, .6)
+for i, s in enumerate((5, 7, 8, 10)): m.add(bell(note(s), .6), .1 + .09 * i, .36, -.3 + .2 * i)
+for i in range(16): c = T(.03); m.add(noise(.03, lambda s: 5200, .4) * env(c, .002, .007), .35 + R.random() * 1.1, .35, R.uniform(-.7, .7))
+save("princess-confetti", m.reverb(.2))
+
+m = Mix(2.8)
+for i in range(3):
+    d = .9; t = T(d); m.add(glide(note(i * 2, 329.63) * 2 ** (.75 * smooth(t, 0, d)) * (1 + .006 * np.sin(2 * np.pi * 6 * t)), smooth(t, 0, .12) * (1 - smooth(t, .4, d)), ((1, 1), (2, .12))), .05 + .22 * i, .3, -.4 + .4 * i)
+for i, s in enumerate((5, 7, 10)): m.add(bell(note(s), .9, .6), .8 + .22 * i, .26, -.3 + .3 * i)
+save("princess-balloons", m.reverb(.35))
+
+m = Mix(2.4)
+for i in range(11): m.add(pluck(note(int(R.integers(3, 11))) , .25), .08 + .11 * i + R.uniform(0, .05), .36, R.uniform(-.6, .6))
+for i in range(6): c = T(.05); m.add(noise(.05, lambda s: 2600, .3) * env(c, .001, .012), 1.05 + .13 * i, .5, R.uniform(-.5, .5))
+save("princess-candy", m.reverb(.2))
+
+m = Mix(2.9)  # a little tune of our own
+for at, s, d in ((0, 5, .5), (.2, 7, .5), (.4, 8, .5), (.7, 7, .4), (.9, 5, .5), (1.2, 8, .5), (1.4, 9, .5), (1.6, 10, 1.1)):
+    m.add(bell(note(s), d, .5), .05 + at, .42, -.15); m.add(pluck(note(s, 329.63), .5), .05 + at, .22, .2)
+save("princess-music", m.reverb(.3))

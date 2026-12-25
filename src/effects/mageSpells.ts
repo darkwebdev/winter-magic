@@ -1,6 +1,6 @@
 import type { XY } from '../scene/layout';
 import {
-  butterfly, clamp01, easeBack, easeInOut, easeOut, flake, glow, heartPoint, hump, lerp, shard, sparkle, TAU, type Ctx,
+  bubble, butterfly, clamp01, easeBack, easeInOut, easeOut, flake, glow, heartPoint, hump, lerp, shard, sparkle, TAU, type Ctx,
 } from './draw';
 import { rng } from './rng';
 import { bulbWave } from './treeEffects';
@@ -270,7 +270,186 @@ const frozenHeart: EffectDef = {
   },
 };
 
+const frozenFireworks: EffectDef = {
+  id: 'frozen-fireworks',
+  create(density, seed) {
+    const r = rng(seed);
+    const rays = Math.round(26 * Math.max(0.6, density));
+    const COLORS = [ICE, '255,190,235', '190,170,255', '170,255,225', '255,226,150'];
+    const shots = Array.from({ length: 7 }, (_, i) => ({
+      delay: 0.05 + i * 0.44, x: ((i * 3) % 7) / 6 + (r() - 0.5) * 0.12, y: r(), size: 0.75 + r() * 0.45, rgb: COLORS[i % 5], turn: r(), v: i,
+    }));
+    return {
+      duration: 5,
+      draw(f, age, k) {
+        const { hand, unit, sky, tall } = f.layout;
+        const c = f.back;
+        for (const s of shots) {
+          const x = sky.x + (s.x * 2 - 1) * sky.r * (tall ? 1.25 : 1.9);
+          const y = sky.y + (s.y * 1.5 - 0.7) * sky.r;
+          const fly = (age - s.delay) / 0.5;
+          if (fly <= 0) continue;
+          if (fly < 1) {
+            for (let j = 0; j < 6; j++) {
+              const e = easeOut(fly - j * 0.05);
+              if (e > 0) sparkle(c, lerp(hand.x, x, e), lerp(hand.y, y, e), unit * 0.02 * (1 - j / 7), s.rgb, k * 0.9);
+            }
+            continue;
+          }
+          const t = (age - s.delay - 0.5) / 1.5;
+          if (t >= 1) continue;
+          glow(c, x, y, sky.r * (0.35 + 0.6 * easeOut(t * 2)) * s.size, s.rgb, k * 0.4 * (1 - easeOut(t * 1.6)));
+          for (let j = 0; j < rays; j++) {
+            const a = ((j + s.turn) / rays) * TAU * 2;
+            const reach = sky.r * s.size * (j < rays / 2 ? 1 : 0.55) * (tall ? 1 : 1.3) * (f.reduced ? 0.6 : 1);
+            const d = reach * easeOut(t * 1.3);
+            const px = x + Math.cos(a) * d;
+            const py = y + Math.sin(a) * d + t * t * unit * 0.05;
+            const alpha = k * hump(t, 0.04, 0.55);
+            if (j % 4 === 0) flake(c, px, py, unit * 0.027, j, alpha, a + t);
+            else sparkle(c, px, py, unit * 0.024 * (1.1 - t * 0.5), j % 2 ? s.rgb : '255,255,255', alpha, a);
+          }
+        }
+      },
+    };
+  },
+};
+
+const iceBird: EffectDef = {
+  id: 'ice-bird',
+  create(density, seed) {
+    const r = rng(seed);
+    const dust = Array.from({ length: Math.round(46 * density) }, () => ({ lag: r() * 1.5, x: r() - 0.5, y: r() - 0.5, size: 0.4 + r() }));
+    return {
+      duration: 5,
+      draw(f, age, k) {
+        const { hand, sky, unit, w, tall } = f.layout;
+        const c = f.back;
+        const size = unit * (tall ? 0.15 : 0.12);
+        const at = (t: number) => {
+          const q = clamp01(t / 4.6);
+          const free = easeInOut(q * 3);
+          return {
+            x: lerp(hand.x, w + size * 2.5, Math.pow(q, 1.15)),
+            y: lerp(hand.y, sky.y + Math.sin(q * TAU * 1.15 + 0.4) * sky.r * (f.reduced ? 0.2 : 0.62), free),
+          };
+        };
+        for (const d of dust) {
+          const t = age - 0.35 - d.lag;
+          if (t <= 0) continue;
+          const p = at(t);
+          sparkle(c, p.x + d.x * size, p.y + d.y * size * 0.7 + d.lag * d.lag * unit * 0.03, unit * 0.017 * d.size, ICE, k * (1 - d.lag / 1.5) * 0.9);
+        }
+        const t = Math.max(0, age - 0.2);
+        const p = at(t);
+        const next = at(t + 0.08);
+        const grow = easeBack(age / 0.9);
+        const flap = Math.cos(t * (f.reduced ? 2.2 : 6.2));
+        glow(c, p.x, p.y, size * 1.9, ICE, 0.45 * k);
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(Math.atan2(next.y - p.y, next.x - p.x) * 0.7);
+        c.scale(grow, grow);
+        const wing = (dx: number, lift: number, alpha: number) => {
+          c.save();
+          c.translate(dx, -size * 0.05);
+          c.scale(1, lift);
+          for (let i = 6; i >= 0; i--)
+            shard(c, -i * size * 0.07, 0, size * (1.35 - i * 0.13), size * 0.24, -0.12 - i * 0.2, k * alpha);
+          c.restore();
+        };
+        wing(size * 0.14, 0.2 + flap * 0.75, 0.55);
+        for (const a of [-0.24, 0.24, 0]) shard(c, -size * 0.3, 0, size * (a ? 0.85 : 1.05), size * 0.18, -Math.PI / 2 + a, k * 0.9);
+        shard(c, -size * 0.45, 0, size * 1.15, size * 0.34, Math.PI / 2, k);
+        shard(c, size * 0.42, -size * 0.02, size * 0.42, size * 0.2, 1.15, k);
+        wing(0, 0.25 + flap * 0.85, 0.95);
+        c.restore();
+      },
+    };
+  },
+};
+
+const giantSnowflake: EffectDef = {
+  id: 'giant-snowflake',
+  create(_density, seed) {
+    const r = rng(seed);
+    const BRANCHES = [[0.36, 0.36], [0.6, 0.27], [0.8, 0.15]];
+    const glints = Array.from({ length: 18 }, (_, i) => ({ arm: i % 6, d: 0.35 + r() * 0.7, phase: r() * TAU }));
+    return {
+      duration: 5,
+      draw(f, age, k) {
+        const { sky, unit } = f.layout;
+        const c = f.back;
+        const R = sky.r * 1.12;
+        stream(c, f, sky, age, k);
+        const spin = (f.reduced ? 0.03 : 0.22) * age;
+        glow(c, sky.x, sky.y, R * 1.6, ICE, 0.5 * k * easeOut((age - 0.4) / 1.2));
+        c.save();
+        c.translate(sky.x, sky.y);
+        c.rotate(spin);
+        for (let arm = 0; arm < 6; arm++) {
+          c.save();
+          c.rotate((arm * TAU) / 6);
+          for (const [d, len] of BRANCHES) {
+            const g = easeBack((age - 0.7 - d * 1.1) / 0.5);
+            if (age > 0.7 + d * 1.1) for (const side of [-1, 1]) shard(c, 0, -R * d, R * len * g, R * 0.09, side * 0.98, k * 0.95);
+          }
+          if (age > 0.4) shard(c, 0, 0, R * easeOut((age - 0.4) / 1.3), R * 0.12, 0, k * 0.95);
+          c.restore();
+          if (age > 0.5) shard(c, 0, 0, R * 0.3 * easeBack((age - 0.5) / 0.5), R * 0.14, ((arm + 0.5) * TAU) / 6, k * 0.95);
+        }
+        c.restore();
+        for (const g of glints) {
+          const a = spin + (g.arm * TAU) / 6 - Math.PI / 2;
+          const tw = Math.max(0, Math.sin(age * 2.8 + g.phase)) * easeOut((age - 1.4) / 0.8);
+          sparkle(c, sky.x + Math.cos(a) * R * g.d, sky.y + Math.sin(a) * R * g.d, unit * 0.026 * tw, ICE, k * tw);
+        }
+      },
+    };
+  },
+};
+
+const iceBubbles: EffectDef = {
+  id: 'ice-bubbles',
+  create(density, seed) {
+    const r = rng(seed);
+    const n = Math.max(9, Math.round(17 * density));
+    const all = Array.from({ length: n }, (_, i) => ({
+      delay: i * 0.12, x: ((i * 7) % n) / (n - 1), y: r(), size: 0.7 + r() * 0.75, phase: r() * TAU, life: 2.4 + r() * 1.1, v: i,
+    }));
+    return {
+      duration: 5,
+      draw(f, age, k) {
+        const { hand, sky, unit, tall } = f.layout;
+        const c = f.back;
+        for (const b of all) {
+          const t = age - b.delay;
+          if (t <= 0) continue;
+          const live = Math.min(t, b.life);
+          const go = easeOut(live / 2.2);
+          const sway = f.reduced ? 0.2 : 1;
+          const x = lerp(hand.x, sky.x + (b.x * 2 - 1) * sky.r * (tall ? 1.4 : 2), go) + Math.sin(live * 1.6 + b.phase) * unit * 0.02 * sway;
+          const y = lerp(hand.y, sky.y + (b.y * 2 - 0.75) * sky.r * 0.9, go) - live * unit * 0.018 + Math.sin(live * 2.3 + b.phase) * unit * 0.01 * sway;
+          const size = unit * 0.042 * b.size * easeBack(t / 0.5);
+          if (t < b.life) {
+            flake(c, x, y, size * 0.55, b.v, k * 0.9, live * 0.7 + b.phase);
+            bubble(c, x, y, size, k);
+          } else {
+            const pop = (t - b.life) / 0.6;
+            for (let j = 0; j < 8 && pop < 1; j++) {
+              const a = (j / 8) * TAU + b.phase;
+              const d = size * (0.8 + easeOut(pop) * 1.2);
+              sparkle(c, x + Math.cos(a) * d, y + Math.sin(a) * d, unit * 0.017, j % 2 ? ICE : '255,205,240', k * (1 - pop), a);
+            }
+          }
+        }
+      },
+    };
+  },
+};
+
 export const MAGE_SPELLS: readonly EffectDef[] = [
   snowflakeStorm, iceCrystals, auroraMagic, shootingStars,
   christmasEnchantment, iceSculpture, frozenButterflies, frozenHeart,
+  frozenFireworks, iceBird, giantSnowflake, iceBubbles,
 ];
