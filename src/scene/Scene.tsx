@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { fullscreenOnTap } from '../interactions/fullscreen';
 import type { Target } from '../interactions/gestures';
 import { flushSync } from 'react-dom';
 import { SceneEngine } from './engine';
@@ -68,6 +69,8 @@ export function Scene() {
       e.dispose();
     };
   }, []);
+
+  useEffect(() => fullscreenOnTap(root.current!), []);
 
   useEffect(() => {
     if (layout) engine.current?.setLayout(layout);

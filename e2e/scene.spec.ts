@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 
 const SIZES = [[360, 640], [390, 844], [844, 390], [740, 300], [568, 232], [768, 1024], [1024, 768], [1440, 900]] as const;
 const scene = (p: Page) => p.locator('.scene');
@@ -159,4 +159,29 @@ test('a long press never opens the phone search or save menu', async ({ browser 
   await expect(scene(page)).toHaveAttribute('data-effect', /.+/);
   await expect(scene(page)).toHaveAttribute('data-tabby', 'meow');
   await ctx.close();
+});
+
+test('an Android tap fills the screen once, and the site can be installed', async ({ browser }) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await context.newPage();
+  await open(page);
+  const isFull = () => page.evaluate(() => !!document.fullscreenElement);
+  expect(await isFull()).toBe(false);
+  await page.touchscreen.tap(...(await spot(page, 'tabby', 0.45, 0.4)));
+  await expect.poll(isFull).toBe(true);
+  await expect(scene(page)).toHaveAttribute('data-tabby', 'meow');
+  await page.evaluate(() => document.exitFullscreen());
+  await expect.poll(isFull).toBe(false);
+  await page.touchscreen.tap(...(await spot(page, 'princess', 0.45, 0.3)));
+  await expect(scene(page)).toHaveAttribute('data-princess', /.+/);
+  expect(await isFull()).toBe(false);
+
+  const href = await page.locator('link[rel=manifest]').getAttribute('href');
+  const url = new URL(href!, page.url());
+  const manifest = await (await page.request.get(url.href)).json();
+  expect(new URL(manifest.start_url, url).pathname).toBe('/winter-magic/');
+  const icons = [...manifest.icons.map((i: { src: string }) => new URL(i.src, url).href),
+    new URL((await page.locator('link[rel=apple-touch-icon]').getAttribute('href'))!, page.url()).href];
+  for (const icon of icons) expect((await page.request.get(icon)).headers()['content-type']).toBe('image/png');
+  await context.close();
 });

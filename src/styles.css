@@ -24,6 +24,11 @@ html, body, #root {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Opened from the Home Screen there are no browser bars, so take the full height. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .scene { height: 100vh; }
+}
+
 /* Everything drawn is decoration: .scene alone receives pointers and hit-tests by shape. */
 .scene > * { position: absolute; pointer-events: none; }
 .scene canvas { inset: 0; width: 100%; height: 100%; }
