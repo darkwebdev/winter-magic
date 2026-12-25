@@ -60,6 +60,15 @@ describe.each(VIEWS)('layout %ix%i', (w, h, safe) => {
     expect(pickSprite(l, l.sky.x, l.sky.y)).toBeNull();
   });
 
+  it('gives the casting hand clear space beside it', () => {
+    const { mage, tree } = l.boxes;
+    const palm = mage.x + mage.w;
+    for (let d = 0.02; d < 0.24; d += 0.02) {
+      for (const key of KEYS) expect(hitsSprite(key, l.boxes[key], palm + d * l.unit, l.hand.y), key).toBe(false);
+    }
+    expect(mage.x).toBeLessThan(tree.x + tree.w / 2);
+  });
+
   it('leaves at least 35% of the picture open', () => {
     let open = 0;
     let all = 0;

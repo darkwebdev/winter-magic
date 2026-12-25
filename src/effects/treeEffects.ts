@@ -241,8 +241,7 @@ const gift: EffectDef = {
       draw(f, age, k) {
         const b = f.layout.boxes.tree;
         const s = b.w * 0.2 * easeBack(age / 0.5);
-        const x = b.x + b.w * 0.24;
-        const base = b.y + b.h * 1.03;
+        const { x, y: base } = f.layout.gift;
         const open = easeBack((age - 0.7) / 0.4) * (age > 0.7 ? 1 : 0);
         glow(f.back, x, base - s * 0.8, b.w * 0.3, WARM, k * open * 0.75);
         giftBox(f.back, x, base, s, open, k);

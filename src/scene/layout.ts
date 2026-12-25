@@ -16,6 +16,8 @@ export interface SceneLayout {
   star: XY;
   /** Centre and radius of the largest open patch of sky. */
   sky: XY & { r: number };
+  /** Clear snow for the temporary gift. */
+  gift: XY;
   /** Where the temporary ice arch stands. */
   arch: XY & { r: number };
 }
@@ -47,7 +49,7 @@ function wide(w: number, h: number, safe: Insets): SceneLayout {
 
   const boxes = {
     tree: place('tree', 0.8 * unit, X(0.015, 0.05), base - 0.13 * unit),
-    mage: place('mage', 0.54 * unit, X(0.4, 0.07), base - 0.065 * unit),
+    mage: place('mage', 0.54 * unit, X(0.23, 0.05), base - 0.065 * unit),
     tabby: place('tabby', 0.33 * unit, X(0.82, 0.18), base - 0.03 * unit),
     princess: place('princess', 0.42 * unit, X(1.05, 0.32), base - 0.05 * unit),
   };
@@ -56,6 +58,7 @@ function wide(w: number, h: number, safe: Insets): SceneLayout {
     w, h, tall: false, unit, boxes, hand,
     horizon: base - 0.3 * unit,
     star: at(boxes.tree, STAR),
+    gift: { x: boxes.tree.x + 0.22 * boxes.tree.w, y: boxes.tree.y + boxes.tree.h * 1.03 },
     sky: { x: (hand.x + w - safe.right) / 2, y: base - 0.74 * unit, r: 0.19 * unit },
     arch: { x: (boxes.tabby.x + boxes.princess.x + boxes.princess.w) / 2, y: base - 0.2 * unit, r: 0.27 * unit },
   };
@@ -66,14 +69,14 @@ function tall(w: number, h: number, safe: Insets): SceneLayout {
   const unit = Math.min(innerW, h * 0.585);
   const contentW = Math.min(innerW, unit * 1.3);
   const x0 = safe.left + (innerW - contentW) / 2;
-  const mageH = 0.75 * unit;
-  const mageW = (mageH * SPRITES.mage.width) / SPRITES.mage.height;
+  // small enough that her casting hand clears the branches into open sky
+  const mageH = 0.66 * unit;
   const princessH = 0.52 * unit;
   const princessW = (princessH * SPRITES.princess.width) / SPRITES.princess.height;
 
   const boxes = {
-    tree: place('tree', 1.12 * unit, x0 + 0.01 * contentW, h * 0.7),
-    mage: place('mage', mageH, x0 + 0.93 * contentW - mageW, h * 0.755),
+    tree: place('tree', 0.99 * unit, x0 + 0.01 * contentW, h * 0.7),
+    mage: place('mage', mageH, x0 + 0.2 * contentW, h * 0.735),
     tabby: place('tabby', 0.4 * unit, x0 + 0.13 * contentW, h * 0.945 - safe.bottom * 0.4),
     princess: place('princess', princessH, x0 + 0.985 * contentW - princessW, h * 0.905 - safe.bottom * 0.4),
   };
@@ -85,6 +88,7 @@ function tall(w: number, h: number, safe: Insets): SceneLayout {
     w, h, tall: true, unit, boxes, star,
     hand: at(boxes.mage, HAND),
     horizon: h * 0.6,
+    gift: { x: (boxes.tabby.x + boxes.tabby.w + boxes.princess.x) / 2, y: boxes.princess.y + boxes.princess.h },
     sky: { x: star.x + skyW * 0.56, y: skyTop + skyH * 0.5, r: Math.min(skyW * 0.34, skyH * 0.4) },
     arch: { x: boxes.tabby.x + boxes.tabby.w * 0.5, y: boxes.tabby.y + boxes.tabby.h * 0.9, r: 0.24 * unit },
   };

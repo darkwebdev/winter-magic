@@ -1,5 +1,5 @@
 import type { Box, SceneLayout } from './layout';
-import { SPRITES, type SpriteKey } from './sprites';
+import { HAND, SPRITES, type SpriteKey } from './sprites';
 
 /** Front to back. */
 export const Z_ORDER: readonly SpriteKey[] = ['tabby', 'princess', 'mage', 'tree'];
@@ -16,7 +16,12 @@ export function hitsSprite(key: SpriteKey, box: Box, x: number, y: number): bool
  * then a small forgiving ring for near misses.
  */
 export function pickSprite(layout: SceneLayout, x: number, y: number): SpriteKey | null {
-  for (const key of Z_ORDER) if (hitsSprite(key, layout.boxes[key], x, y)) return key;
+  const { mage } = layout.boxes;
+  for (const key of Z_ORDER) {
+    if (hitsSprite(key, layout.boxes[key], x, y)) return key;
+    // the gaps between her spread fingers belong to the mage, not the tree behind them
+    if (key === 'mage' && Math.hypot(x - mage.x - HAND[0] * mage.w, y - mage.y - HAND[1] * mage.h) < mage.w * 0.08) return key;
+  }
   for (const reach of [8, 16]) {
     for (const key of Z_ORDER) {
       for (let a = 0; a < 8; a++) {
