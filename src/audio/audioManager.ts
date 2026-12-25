@@ -15,7 +15,12 @@ export interface AudioDeps {
   createMusic(url: string): HTMLAudioElement;
   createContext(): AudioContext;
   load(url: string): Promise<ArrayBuffer>;
+  /** Whether the music was left paused on an earlier visit. */
+  recallPaused(): boolean;
+  rememberPaused(paused: boolean): void;
 }
+
+const PAUSED_KEY = 'winter-magic:music-paused';
 
 const browserDeps: AudioDeps = {
   createMusic: (url) => new Audio(url),
@@ -24,6 +29,16 @@ const browserDeps: AudioDeps = {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`audio ${res.status}`);
     return res.arrayBuffer();
+  },
+  // private windows may refuse storage; then the choice lasts until the page closes
+  recallPaused: () => {
+    try { return localStorage.getItem(PAUSED_KEY) === '1'; } catch { return false; }
+  },
+  rememberPaused: (paused) => {
+    try {
+      if (paused) localStorage.setItem(PAUSED_KEY, '1');
+      else localStorage.removeItem(PAUSED_KEY);
+    } catch { /* fine without */ }
   },
 };
 
@@ -35,7 +50,7 @@ export class AudioManager {
   private music: HTMLAudioElement | null = null;
   private musicState: 'idle' | 'starting' | 'playing' = 'idle';
   /** Paused with the button: taps on the scene must not bring the song back. */
-  private paused = false;
+  private paused: boolean;
   private startTurn = 0;
   /** Told whenever the song starts or stops, except for a pause while the page is hidden. */
   onMusic: (on: boolean) => void = () => {};
@@ -56,7 +71,9 @@ export class AudioManager {
     private readonly files: readonly string[],
     private readonly base: string,
     private readonly deps: AudioDeps = browserDeps,
-  ) {}
+  ) {
+    this.paused = deps.recallPaused();
+  }
 
   /** Call from every tap: the song starts once, and a blocked start is retried on the next tap. */
   unlock(): void {
@@ -76,7 +93,7 @@ export class AudioManager {
         this.music.addEventListener('play', () => {
           if (this.hidden) this.music?.pause();
           else if (this.musicState === 'idle') {
-            this.paused = false;
+            this.setPaused(false);
             this.setMusic('playing');
           }
         });
@@ -101,7 +118,7 @@ export class AudioManager {
 
   /** The corner button: pauses only the song, and later goes on from the same spot. */
   toggleMusic(): void {
-    this.paused = this.musicState !== 'idle';
+    this.setPaused(this.musicState !== 'idle');
     if (!this.paused) {
       this.unlock();
       return;
@@ -181,6 +198,11 @@ export class AudioManager {
     void this.ctx?.close().catch(() => {});
     this.ctx = null;
     this.buffers.clear();
+  }
+
+  private setPaused(paused: boolean): void {
+    this.paused = paused;
+    this.deps.rememberPaused(paused);
   }
 
   private setMusic(state: 'idle' | 'starting' | 'playing'): void {

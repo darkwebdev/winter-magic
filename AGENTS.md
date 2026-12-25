@@ -1,7 +1,7 @@
 # AGENTS.md — Winter Magic
 
 ## Goal
-Build an immersive, playful, mobile-first winter Christmas scene using original user-supplied illustrated assets. No visible application UI, except one small play/pause button for the music in the top right corner (requested by Tim). The primary audience is young children. All character names are fictional aliases: **Ice Mage**, **Winter Princess**, **Tabby**. Never use real names or original photos in this public repo or website, including filenames, metadata, lyrics or audio intended for deployment.
+Build an immersive, playful, mobile-first winter Christmas scene using original user-supplied illustrated assets. No visible application UI, except one small play/pause button for the music in the top right corner, which remembers on the device whether the music was paused (requested by Tim). The primary audience is young children. All character names are fictional aliases: **Ice Mage**, **Winter Princess**, **Tabby**. Never use real names or original photos in this public repo or website, including filenames, metadata, lyrics or audio intended for deployment.
 
 ## Scope and visual direction
 - Only five main tappable elements: Ice Mage, Winter Princess, Tabby, large Christmas tree, and aurora.

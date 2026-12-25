@@ -251,9 +251,22 @@ test('the corner button pauses and resumes the music by touch', async ({ browser
   await expect(scene(page)).toHaveAttribute('data-effect', /.+/);
   expect(await song()).toEqual(stopped);
 
+  // still paused after a reload, until the button is pressed again
+  await page.reload();
+  await expect(page.locator('.scene.ready')).toBeVisible();
+  await page.touchscreen.tap(...(await spot(page, 'tabby', 0.45, 0.4)));
+  await expect(scene(page)).toHaveAttribute('data-tabby', 'hop');
+  await page.waitForTimeout(400);
+  expect(await song()).toBeNull();
+  await expect(button).toHaveAccessibleName('Play the music');
+
   await button.tap();
   await expect(button).toHaveAccessibleName('Pause the music');
-  await expect.poll(async () => (await song())!.at).toBeGreaterThan(stopped.at);
+  await expect.poll(async () => (await song())!.at).toBeGreaterThan(0.3);
+  await page.reload();
+  await expect(page.locator('.scene.ready')).toBeVisible();
+  await page.touchscreen.tap(...(await spot(page, 'tabby', 0.45, 0.4)));
+  await expect(button).toHaveAccessibleName('Pause the music');
   expect(problems).toEqual([]);
   await context.close();
 });

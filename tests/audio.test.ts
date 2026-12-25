@@ -4,7 +4,7 @@ import { MAGE_SPELLS } from '../src/effects/mageSpells';
 import { PRINCESS_REACTIONS } from '../src/effects/reactions';
 import { AudioManager, type AudioDeps } from '../src/audio/audioManager';
 
-function setup(play: () => Promise<void>) {
+function setup(play: () => Promise<void>, store = { paused: false }) {
   const on: Record<string, () => void> = {};
   const music = { play: vi.fn(play), pause: vi.fn(), addEventListener: (type: string, f: () => void) => { on[type] = f; }, paused: false, loop: false, volume: 1, currentTime: 0 };
   const node = { connect: vi.fn((n: unknown) => n) };
@@ -20,6 +20,7 @@ function setup(play: () => Promise<void>) {
   };
   const deps = {
     createMusic: vi.fn(() => music), createContext: vi.fn(() => ctx), load: vi.fn(async () => new ArrayBuffer(1)),
+    recallPaused: () => store.paused, rememberPaused: (v: boolean) => { store.paused = v; },
   };
   return { music, mediaKey: () => on.play(), interrupt: () => { music.paused = true; on.pause(); }, deps, starts, fades, sources, typed: deps as unknown as AudioDeps };
 }
@@ -155,4 +156,26 @@ it('starts the song from the button alone, and survives quick presses', async ()
   expect(on).toBe(false);
   a.unlock();
   expect(on).toBe(true);
+});
+
+it('remembers across reloads whether the music was paused', async () => {
+  const store = { paused: false };
+  const visit = () => {
+    const s = setup(async () => {}, store);
+    return { s, a: new AudioManager(['song.mp3'], '/b/', s.typed) };
+  };
+  const first = visit();
+  first.a.unlock();
+  await settle();
+  first.a.toggleMusic();
+
+  const second = visit();
+  second.a.unlock();
+  expect(second.s.music.play).not.toHaveBeenCalled();
+  second.a.toggleMusic();
+  expect(second.s.music.play).toHaveBeenCalledTimes(1);
+
+  const third = visit();
+  third.a.unlock();
+  expect(third.s.music.play).toHaveBeenCalledTimes(1);
 });
