@@ -1,4 +1,4 @@
-"""Synthesize every sound effect from scratch: no samples, nothing to license.
+"""Make every sound effect. All are synthesized except the meow, a CC0 recording (see public/audio/README.md).
 
 Usage: python tools/make_sfx.py   (needs numpy, scipy and ffmpeg)
 
@@ -54,14 +54,6 @@ def noise(d, center, width):
 def glide(f, amp, harm=((1, 1),)):
     ph = 2 * np.pi * np.cumsum(f) / SR
     return sum(a * np.sin(k * ph) for k, a in harm) * amp
-def voice(f0, formants, amp, tilt=1.15, top=9000):
-    """Additive voice: harmonics of f0 weighted by moving (freq, bandwidth, gain) resonances."""
-    ph = 2 * np.pi * np.cumsum(f0) / SR; o = np.zeros_like(f0)
-    for k in range(1, int(top / f0.min()) + 1):
-        fk = k * f0
-        w = sum(g / (1 + ((fk - fc) / bw) ** 2) for fc, bw, g in formants)
-        o += w * k ** -tilt * np.sin(k * ph) * (fk < top)
-    return o * amp
 
 def save(name, mix, peak=.7, rate="96k"):
     x = mix.x if isinstance(mix, Mix) else np.column_stack([mix, mix])
@@ -165,19 +157,14 @@ m.add(bell(note(10), .6), .72, .3); m.add(bell(note(12), .6), .8, .3)
 save("giggle", m.reverb(.2))
 
 # --- Tabby ---
-HOP = .46  # when he lands, matching HOP_LANDS in reactions.ts
-m = Mix(1.7)
-t = T(.3); m.add(glide(210 + 330 * smooth(t, 0, .22) + 26 * np.sin(2 * np.pi * 21 * t), env(t, .01, .13), ((1, 1), (2, .3), (3, .1))), .08, .32)
-t = T(.2); m.add(noise(.2, lambda s: 700, .8) * env(t, .006, .05), HOP, .8)
-d = .72; t = T(d); u = t / d
-f0 = np.interp(u, [0, .16, .4, .72, 1], [360, 500, 565, 470, 330]); f0 = np.convolve(np.pad(f0, 1500, "edge"), np.ones(3001) / 3001, "valid")
-f0 *= 1 + .008 * np.sin(2 * np.pi * 6.5 * t) * smooth(u, .3, .6)
-f1 = np.interp(u, [0, .12, .38, .7, 1], [280, 420, 980, 760, 380]); f2 = np.interp(u, [0, .12, .38, .7, 1], [1300, 2500, 1900, 1250, 850])
-amp = np.interp(u, [0, .06, .14, .38, .7, 1], [0, .25, .7, 1, .6, 0])
-v = voice(f0, ((f1, 130, 1.0), (f2, 190, .75), (np.full_like(t, 3300), 330, .3), (np.full_like(t, 260), 120, .35)), amp)
-v += noise(d, lambda s: 2600, .6) * amp * .05 * np.abs(v).max()
-m.add(v / np.abs(v).max(), HOP + .03, .85)
-save("meow", m.reverb(.1, .6))
+# a real Siamese cat, cut to the meow itself so it answers the tap at once
+rate, cat = wavfile.read(Path(__file__).resolve().parent / "recordings/siamese-meow.wav")
+assert rate == SR
+cat = cat[int(.28 * SR):int(1.06 * SR)] / 32768
+cat *= np.minimum(np.arange(len(cat)) / (.01 * SR), 1) * np.minimum(np.arange(len(cat))[::-1] / (.03 * SR), 1)
+m = Mix(.95).add(cat, 0, 1)
+t = T(.2); m.add(noise(.2, lambda s: 700, .8) * env(t, .006, .05), .46, .15)  # paws in the snow, when he lands
+save("meow", m.reverb(.05, .4))
 
 # one breath in and one out; it is quiet at both ends, so it loops without a seam
 d = 2.6; t = T(d); o = np.zeros_like(t)

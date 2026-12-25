@@ -60,6 +60,6 @@ Aurora: tap sky ribbon to change colors or flow with smooth transitions. Aurora 
 - On first interaction music starts if supplied; absent audio never breaks scene; sound effects don't restart backing song.
 - Build passes; Pages URL works after deployment. Until then, report it as not yet deployed.
 
-Current state: six PNG sources and four verified RGBA foreground derivatives. The application is built with a temporary code-drawn backdrop; approved backdrop art is outstanding; sound effects are synthesized by `tools/make_sfx.py`. Follow [PLAN.md](PLAN.md) for the harness-agnostic implementation sequence; this document specifies the required behavior regardless of the developer or coding assistant.
+Current state: six PNG sources and four verified RGBA foreground derivatives. The application is built with a temporary code-drawn backdrop; approved backdrop art is outstanding; sound effects are synthesized by `tools/make_sfx.py`, except Tabby's meow, a CC0 recording. Follow [PLAN.md](PLAN.md) for the harness-agnostic implementation sequence; this document specifies the required behavior regardless of the developer or coding assistant.
 
 
