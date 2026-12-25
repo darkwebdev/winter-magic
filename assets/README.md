@@ -1,24 +1,27 @@
 # Artwork inventory
 
-| File | Dimensions | Purpose | Status |
-|---|---:|---|---|
-| landscape-reference.png | 1672 × 941 | Wide scene reference | Flattened RGB |
-| portrait-reference.png | 1086 × 1448 | Tall scene reference | Flattened RGB |
-| ice-mage.png | 1147 × 1371 | Standing mage with extended hand | RGB; baked checkerboard |
-| winter-princess.png | 1103 × 1426 | Smaller cheerful princess | RGB; baked checkerboard |
-| tabby.png | 1138 × 1382 | Seated serious tabby, antlers/scarf | RGB; baked checkerboard |
-| christmas-tree.png | 1086 × 1448 | Full decorated tree and star | RGB; baked checkerboard |
+## Current runtime foreground assets
 
-## Required preprocessing
+These four regenerated PNGs have verified RGBA channels (alpha range 0–255). Use these instead of the original RGB checkerboard versions. No background removal is required.
 
-Keep these original files unchanged. Create runtime derivatives in public/assets/ (or equivalent).
+| File | Dimensions | Purpose |
+|---|---:|---|
+| ice-mage-alpha.png | 1148 × 1371 | Standing mage with extended hand |
+| winter-princess-alpha.png | 1103 × 1426 | Smaller cheerful princess |
+| tabby-alpha.png | 1137 × 1383 | Seated serious tabby, antlers/scarf |
+| christmas-tree-alpha.png | 1086 × 1448 | Full decorated tree and star |
 
-1. Use foreground segmentation / background matting or professionally remove the checkerboard; do not simply color-key white/grey pixels, because the tree snow, whiskers, and pale gown need to remain intact.
-2. Refine the alpha mask at hair, fur, whiskers, antlers, fingertips, cape and branches. Check edges against light and dark backgrounds. Export actual RGBA PNGs or alpha WebP; inspect alpha channel extrema (0 and 255) and verify that no checkerboard remains. Do not use the flattened sources directly as sprites.
-3. Trim transparent margins without clipping the silhouettes; preserve proportions and record the mage's hand emitter position and tree ornament anchors as normalized coordinates in the final trimmed images.
-4. Create an empty, unobtrusive snowy night backdrop with distant soft evergreen silhouettes; no characters, tree, castle, or baked aurora. This background is missing. Prefer a new clean background; do not stretch a flattened reference across the screen or paint over its characters.
-5. Keep original PNGs as reference; optimize derivatives for loading and mobile performance. Test against the background in both screen orientations.
+## Reference artwork
 
-The references include permanent snow magic and some baked lights. The website must create its magic and animated illumination dynamically. The tree illustration already has warm lights; place overlays on existing bulbs and do not assume the source can switch completely off. Character art is single-layer, so do not claim independent mouth, limbs or tail articulation without new pose/layer assets.
+- landscape-reference.png (1672 × 941): flattened wide layout.
+- portrait-reference.png (1086 × 1448): flattened tall layout.
+- ice-mage.png, winter-princess.png, tabby.png, christmas-tree.png: original RGB artwork with baked checkerboard. Keep for reference only.
+
+## Runtime preparation
+
+1. Copy the four alpha PNGs to public/assets/ or optimize to alpha WebP; inspect edges against light and dark backgrounds. Minor edge speckles may need refinement, but do not redo segmentation unless necessary.
+2. Trim transparent margins if needed without clipping silhouettes. Preserve proportions and record the mage's hand emitter position and tree ornament anchors as normalized coordinates in the final trimmed images.
+3. Create a clean empty snowy night backdrop with distant soft evergreen silhouettes; no characters, tree, castle, or baked aurora. This background is still missing. Do not use the flattened references as the runtime backdrop.
+4. Dynamic magic, aurora, and light overlays belong in code. The tree has warm bulbs already drawn, so do not assume the source can turn completely off. Character art is single-layer: independent limbs, ears, mouth or tail require additional pose/layer assets.
 
 Real names and original photographs must never be included in this public project.
