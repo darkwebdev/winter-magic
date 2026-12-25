@@ -188,6 +188,8 @@ test('an Android tap fills the screen once, and the site can be installed', asyn
   expect(new URL(manifest.start_url, url).pathname).toBe('/winter-magic/');
   const icons = [...manifest.icons.map((i: { src: string }) => new URL(i.src, url).href),
     new URL((await page.locator('link[rel=apple-touch-icon]').getAttribute('href'))!, page.url()).href];
+  for (const link of await page.locator('link[rel=icon]').all()) icons.push(new URL((await link.getAttribute('href'))!, page.url()).href);
+  expect(icons.length).toBe(7);
   for (const icon of icons) expect((await page.request.get(icon)).headers()['content-type']).toBe('image/png');
   await context.close();
 });
