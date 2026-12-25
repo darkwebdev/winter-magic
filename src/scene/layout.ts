@@ -42,65 +42,70 @@ export function computeLayout(w: number, h: number, safe: Insets = NO_INSETS): S
   return w / h >= 1.15 ? wide(w, h, safe) : tall(w, h, safe);
 }
 
+/** Side by side: whatever width the four do not need becomes even gaps between them. */
 function wide(w: number, h: number, safe: Insets): SceneLayout {
   const innerW = w - safe.left - safe.right;
-  const unit = Math.min(h - safe.top - safe.bottom * 0.5, innerW / 1.36);
-  // 1 on a phone held sideways: little height but plenty of width, so everyone grows and spreads out
-  const k = clamp((500 - h) / 80, 0, 1) * clamp((innerW / h - 1.6) / 0.3, 0, 1);
-  const contentW = Math.min(innerW, unit * lerp(2.04, 2.35, k));
-  const x0 = safe.left + (innerW - contentW) / 2;
-  const base = h - safe.bottom * 0.5;
-  // 0 on 4:3 screens, 1 on 16:9, a little more on long phones
-  const s = clamp((contentW / unit - 1.36) / 0.42, 0, 1.6);
-  const X = (roomy: number, big: number) => x0 + lerp(roomy, big, k) * unit;
+  const unit = Math.min(h - safe.top - safe.bottom * 0.5, innerW / 1.58);
+  const c = Math.min(innerW / unit, 2.5);
+  // the wider the picture, the bigger everyone grows
+  const k = clamp((c - 1.6) / 0.55, 0, 1);
   const size = {
     tree: lerp(0.8, 0.92, k), mage: lerp(0.54, 0.62, k), tabby: lerp(0.33, 0.42, k), princess: lerp(0.42, 0.55, k),
   };
-  const c = contentW / unit;
-  const treeX = c - 0.03 - 0.92 * aspect('tree');
-  const mageRight = 0.02 + 0.62 * aspect('mage');
-  // with enough height the princess stands beside the tree; squarer screens let her overlap its edge
-  const mageL = 0.02 + 0.03 * s;
-  const princessL = 1.06 + 0.43 * s;
-  const treeL = Math.max(0.745, princessL - 0.57);
-  const tabbyL = Math.max(0.53, (mageL + 0.54 * aspect('mage') + treeL - 0.33 * aspect('tabby')) / 2);
+  const width = (key: SpriteKey) => size[key] * aspect(key);
+  const free = c - width('mage') - width('tabby') - width('tree') - width('princess');
+  const edge = clamp(free * 0.14, 0.015, 0.12);
+  const gap = (free - 2 * edge) / 3;
+  const x0 = safe.left + (innerW - c * unit) / 2;
+  const base = h - safe.bottom * 0.5;
+  // squarer screens have height to spare, so the tree steps back and up, away from the others
+  const back = Math.min(0.14, (base - safe.top) / unit - 1);
+  const mageL = edge;
+  const tabbyL = mageL + width('mage') + gap;
+  const treeL = tabbyL + width('tabby') + gap;
+  const princessL = treeL + width('tree') + gap;
 
+  const put = (key: SpriteKey, left: number, up: number) => place(key, size[key] * unit, x0 + left * unit, base - up * unit);
   const boxes = {
-    tree: place('tree', size.tree * unit, X(treeL, treeX), base - lerp(0.13, 0.055, k) * unit),
-    mage: place('mage', size.mage * unit, X(mageL, 0.02), base - lerp(0.065, 0.045, k) * unit),
-    tabby: place('tabby', size.tabby * unit, X(tabbyL, (mageRight + treeX - 0.42 * aspect('tabby')) / 2), base - 0.03 * unit),
-    princess: place('princess', size.princess * unit, X(princessL, c - 0.01 - 0.55 * aspect('princess')), base - lerp(0.05, 0.035, k) * unit),
+    tree: put('tree', treeL, lerp(0.13, 0.05, k) + back),
+    mage: put('mage', mageL, lerp(0.065, 0.045, k) + back * 0.6),
+    tabby: put('tabby', tabbyL, 0.03),
+    princess: put('princess', princessL, lerp(0.05, 0.035, k)),
   };
   const hand = at(boxes.mage, HAND);
   const star = at(boxes.tree, STAR);
   return {
     w, h, tall: false, unit, boxes, hand, star,
-    horizon: base - 0.3 * unit,
-    tabbyRange: [boxes.mage.x + boxes.mage.w + 0.01 * unit, boxes.princess.x - boxes.tabby.w * 0.88],
+    horizon: base - (0.3 + back * 0.6) * unit,
+    tabbyRange: [boxes.mage.x + boxes.mage.w + Math.min(0.01, gap) * unit, boxes.princess.x - boxes.tabby.w * 0.88],
     gift: { x: boxes.tree.x + 0.2 * boxes.tree.w, y: Math.min(boxes.tree.y + boxes.tree.h * 1.03, base - 0.04 * unit) },
-    sky: { x: hand.x + (star.x - hand.x) * 0.46, y: base - lerp(0.76, 0.79, k) * unit, r: 0.17 * unit },
+    sky: { x: hand.x + (star.x - hand.x) * 0.46, y: base - (lerp(0.76, 0.79, k) + back) * unit, r: 0.17 * unit },
     arch: { x: boxes.tabby.x + boxes.tabby.w / 2, y: base - 0.17 * unit, r: 0.25 * unit },
   };
 }
 
+/** Too narrow for a row: a zigzag from the mage down to the tree, Tabby and the princess. */
 function tall(w: number, h: number, safe: Insets): SceneLayout {
   const innerW = w - safe.left - safe.right;
-  const unit = Math.min(innerW, h * 0.585);
-  const contentW = Math.min(innerW, unit * 1.3);
-  const x0 = safe.left + (innerW - contentW) / 2;
-  // the tree stands lower than the mage, so her hand is level with its narrow tip and has open sky
-  const mageH = 0.57 * unit;
-  const mageBottom = h * 0.66;
-  const treeH = 0.84 * unit;
-  const treeW = (treeH * SPRITES.tree.width) / SPRITES.tree.height;
-  const princessH = 0.52 * unit;
-  const princessW = (princessH * SPRITES.princess.width) / SPRITES.princess.height;
+  const innerH = h - safe.top - safe.bottom * 0.4;
+  // e: 0 on a phone, where they stack; 1 on a nearly square screen, where they stand almost in a row
+  const unitAt = (e: number) => Math.min(innerW, (innerH * 0.76) / lerp(1.36, 1.14, e));
+  let e = 0;
+  for (let step = 0.5; step > 0.001; step /= 2) if ((innerW / unitAt(e + step) - 1) / 0.55 > e + step) e += step;
+  const unit = unitAt(e);
+  const c = Math.min(innerW / unit, 1.75);
+  const x0 = safe.left + (innerW - c * unit) / 2;
+  const spare = Math.max(0, innerH * 0.76 - lerp(1.36, 1.14, e) * unit);
+  const ground = h - safe.bottom * 0.4 - innerH * 0.045 - spare * 0.3;
 
+  const treeUp = lerp(0.44, 0.3, e);
+  const mageUp = treeUp + lerp(0.33, 0.04, e);
+  const put = (key: SpriteKey, height: number, left: number, up: number) => place(key, height * unit, x0 + left * unit, ground - up * unit);
   const boxes = {
-    tree: place('tree', treeH, x0 + 0.995 * contentW - treeW, mageBottom + 0.28 * mageH),
-    mage: place('mage', mageH, x0 + 0.01 * contentW, mageBottom),
-    tabby: place('tabby', 0.4 * unit, x0 + 0.13 * contentW, h * 0.945 - safe.bottom * 0.4),
-    princess: place('princess', princessH, x0 + 0.985 * contentW - princessW, h * 0.905 - safe.bottom * 0.4),
+    tree: put('tree', 0.84, c - 0.005 - lerp(0, 0.2, e) - 0.84 * aspect('tree'), treeUp),
+    mage: put('mage', 0.57, 0.01 + 0.04 * e, mageUp),
+    tabby: put('tabby', 0.42, lerp(0.12, 0.5, e), -0.02),
+    princess: put('princess', 0.52, c - 0.015 - 0.52 * aspect('princess'), 0),
   };
   const star = at(boxes.tree, STAR);
   const skyTop = safe.top;
@@ -108,10 +113,10 @@ function tall(w: number, h: number, safe: Insets): SceneLayout {
   return {
     w, h, tall: true, unit, boxes, star,
     hand: at(boxes.mage, HAND),
-    horizon: h * 0.6,
-    tabbyRange: [x0 + 0.02 * contentW, boxes.princess.x - boxes.tabby.w * 1.02],
+    horizon: ground - (mageUp + 0.11) * unit,
+    tabbyRange: [x0 + 0.02 * unit, boxes.princess.x - boxes.tabby.w * 1.02],
     gift: { x: (boxes.tabby.x + boxes.tabby.w + boxes.princess.x) / 2, y: boxes.princess.y + boxes.princess.h },
-    sky: { x: x0 + contentW * 0.5, y: skyTop + skyH * 0.5, r: Math.min(unit * 0.3, skyH * 0.4) },
+    sky: { x: x0 + c * unit * 0.5, y: skyTop + skyH * 0.5, r: Math.min(unit * 0.3, skyH * 0.4) },
     arch: { x: boxes.tabby.x + boxes.tabby.w * 0.5, y: boxes.tabby.y + boxes.tabby.h * 0.9, r: 0.24 * unit },
   };
 }

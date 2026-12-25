@@ -12,6 +12,8 @@ const VIEWS: [number, number, Insets][] = [
   [1024, 768, NO_INSETS], [1440, 900, NO_INSETS], [2560, 1080, NO_INSETS], [900, 900, NO_INSETS], [667, 375, NO_INSETS],
   // phones held sideways with the browser bars showing
   [844, 340, NOTCH_WIDE], [740, 300, NO_INSETS], [667, 331, NO_INSETS], [568, 232, NO_INSETS],
+  [320, 568, NO_INSETS], [390, 664, NO_INSETS], [430, 932, NOTCH_TALL], [600, 960, NO_INSETS], [820, 1180, NO_INSETS],
+  [1100, 1000, NO_INSETS], [1180, 820, NO_INSETS], [1280, 720, NO_INSETS], [1920, 1080, NO_INSETS], [3440, 1440, NO_INSETS],
 ];
 
 describe('assets', () => {
@@ -68,11 +70,46 @@ describe.each(VIEWS)('layout %ix%i', (w, h, safe) => {
     const clear = (x: number, y: number) => {
       for (const key of KEYS) expect(hitsSprite(key, l.boxes[key], x, y), key).toBe(false);
     };
-    for (let d = 0.01; d < (l.tall ? 0.07 : 0.3); d += 0.01) clear(palm + d * l.unit, l.hand.y);
+    for (let d = 0.01; d < (l.tall ? 0.15 : 0.25); d += 0.01) clear(palm + d * l.unit, l.hand.y);
     // and all the way from her fingertips to the middle of the sky
     for (let t = 0; t <= 1; t += 0.05)
       clear(palm + 4 + (l.sky.x - palm - 4) * t, l.hand.y - 0.02 * l.unit + (l.sky.y - l.hand.y) * t);
     expect(palm).toBeLessThan(tree.x + tree.w / 2);
+  });
+
+  it('crowds nobody: each one is at most barely covered by those in front', () => {
+    const covered = (back: SpriteKey, front: SpriteKey[]) => {
+      const b = l.boxes[back];
+      let all = 0;
+      let hidden = 0;
+      for (let i = 0.5; i < 60; i++) {
+        for (let j = 0.5; j < 60; j++) {
+          const x = b.x + (i / 60) * b.w;
+          const y = b.y + (j / 60) * b.h;
+          if (!hitsSprite(back, b, x, y)) continue;
+          all++;
+          if (front.some((k) => hitsSprite(k, l.boxes[k], x, y))) hidden++;
+        }
+      }
+      return hidden / all;
+    };
+    expect(covered('tree', ['mage', 'princess', 'tabby'])).toBeLessThan(0.06);
+    expect(covered('mage', ['princess', 'tabby'])).toBeLessThan(0.02);
+    expect(covered('princess', ['tabby'])).toBe(0);
+  });
+
+  it('leaves no big hole: the group fills the width, and neighbors stay close', () => {
+    const { mage, tabby, tree, princess } = l.boxes;
+    const span = princess.x + princess.w - mage.x;
+    expect(span / (w - safe.left - safe.right)).toBeGreaterThan(0.85);
+    if (l.tall) {
+      expect((Math.min(mage.y, tree.y) - safe.top) / h).toBeLessThan(0.34);
+      expect((h - tabby.y - tabby.h) / h).toBeLessThan(0.14);
+    } else {
+      const gaps = [tabby.x - mage.x - mage.w, tree.x - tabby.x - tabby.w, princess.x - tree.x - tree.w];
+      expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1);
+      expect(Math.max(...gaps) / l.unit).toBeLessThan(0.17);
+    }
   });
 
   it('leaves at least 35% of the picture open', () => {

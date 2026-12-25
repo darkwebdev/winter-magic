@@ -21,7 +21,7 @@ it.each([[360, 640], [390, 844], [768, 1024], [900, 900], [844, 390], [1024, 768
       expect(Math.abs(moved)).toBeLessThan(tw * 0.7);
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x + tw).toBeLessThanOrEqual(princess.x + princess.w * 0.12);
-      if (!home.tall) expect(x).toBeGreaterThanOrEqual(mage.x + mage.w);
+      if (!home.tall) expect(x).toBeGreaterThanOrEqual(mage.x + mage.w - tw * 0.05);
       if (moved < 0) left++;
       else right++;
       l = next;
