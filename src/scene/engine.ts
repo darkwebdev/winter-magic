@@ -1,4 +1,5 @@
 import { AudioManager } from '../audio/audioManager';
+import { Comet } from '../effects/comet';
 import { BALL_KINDS, Balls } from './balls';
 import { Aurora, SHAPES } from '../effects/aurora';
 import type { Ctx } from '../effects/draw';
@@ -42,6 +43,7 @@ export class SceneEngine {
   private readonly audio = new AudioManager(__AUDIO_FILES__, `${import.meta.env.BASE_URL}audio/`);
   private readonly director = new EffectDirector();
   private readonly trail = new IceTrail();
+  private readonly comet = new Comet();
   private readonly gestures: GestureTracker;
   private readonly abort = new AbortController();
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -108,6 +110,7 @@ export class SceneEngine {
   tap(target: Target, at?: { x: number; y: number }): void {
     if (target === 'open') return;
     this.audio.unlock();
+    this.comet.startle(at); // taps from the keyboard count too
     switch (target) {
       case 'mage':
         this.playLarge(this.spells.next(), 'christmas-enchantment');
@@ -259,9 +262,15 @@ export class SceneEngine {
     root.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       root.setPointerCapture(e.pointerId);
-      at(e, (id, x, y) => this.gestures.down(id, x, y));
+      at(e, (id, x, y) => {
+        this.comet.startle({ x, y });
+        this.gestures.down(id, x, y);
+      });
     }, opt);
-    root.addEventListener('pointermove', (e) => at(e, (id, x, y) => this.gestures.move(id, x, y)), opt);
+    root.addEventListener('pointermove', (e) => at(e, (id, x, y) => {
+      if (e.buttons) this.comet.startle({ x, y }); // drawing and petting are playing, hovering is not
+      this.gestures.move(id, x, y);
+    }), opt);
     root.addEventListener('pointerup', (e) => {
       // any first touch starts the song, even one that only draws a trail
       this.audio.unlock();
@@ -331,6 +340,9 @@ export class SceneEngine {
     this.snow.draw(back, front, l, this.time, reduced);
     this.trail.update(dt);
     this.trail.draw(front, l.unit);
+    this.comet.update(dt, l, reduced);
+    this.comet.draw(front, l.unit);
+    if (this.el.root.dataset.comet !== this.comet.state) this.note('comet', this.comet.state);
 
     for (const p of this.reactions) p.age += dt;
     this.reactions = this.reactions.filter((p) => p.age < p.r.duration);

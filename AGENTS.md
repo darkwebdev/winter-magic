@@ -8,7 +8,7 @@ Build an immersive, playful, mobile-first winter Christmas scene using original 
 - No snowman, castle, lantern, stand-alone interactive presents, menus, titles, instructions, spell icons, scores, timers, progress bars, visible audio controls or navigation. A couple of tiny decorative gifts under the tree are optional, not interactable.
 - Preserve the illustrated anime/chibi aesthetic and character appearances. Ice Mage stands, brown hair/ears/tail, ice-blue gown, hand extended; Winter Princess stands independently, lighter hair/ears/tail, blue eyes, magenta cape; Tabby sits, grey tabby, serious face, red scarf and antlers.
 - Tree roughly 1.5× mage height in composition, full tree and star visible, behind and offset right, with the mage on the left casting into the open sky between them. Keep foreground faces and hit targets unobstructed. Use substantial negative space (roughly 35–40%) around the casting hand and sky.
-- Soft night sky, restrained distant evergreens, snow ground, subtle moving aurora. Quiet idle state: gentle snow, twinkling bulbs and slowly moving aurora.
+- Soft night sky, restrained distant evergreens, snow ground, subtle moving aurora. Quiet idle state: gentle snow, twinkling bulbs and slowly moving aurora. After a few seconds without a touch, a shining snowflake with a comet's tail wanders through on a random route; any tap sends it darting away.
 - Do not use flattened reference as the runtime background. Independently positioned layers; use the verified `-alpha.png` sprites; see assets/README.md for current asset status. Do not silently regenerate or change character designs.
 
 ## Layout and accessibility

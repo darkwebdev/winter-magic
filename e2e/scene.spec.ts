@@ -213,3 +213,14 @@ test('a tapped tree ball bursts and a new one grows; the rest of the tree still 
   await expect(root).not.toHaveAttribute('data-effect', 'star-fireworks');
   expect(problems).toEqual([]);
 });
+
+test('a comet snowflake visits when nobody plays, and any tap chases it off', async ({ page }) => {
+  const problems = await open(page);
+  const root = scene(page);
+  await expect(root).toHaveAttribute('data-comet', 'away');
+  await expect(root).toHaveAttribute('data-comet', 'flying', { timeout: 9000 });
+  await page.waitForTimeout(1200);
+  await page.mouse.click(5, 5);
+  await expect(root).toHaveAttribute('data-comet', 'away', { timeout: 2500 });
+  expect(problems).toEqual([]);
+});
