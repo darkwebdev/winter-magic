@@ -9,7 +9,7 @@ Build an immersive, playful, mobile-first winter Christmas scene using original 
 - Preserve the illustrated anime/chibi aesthetic and character appearances. Ice Mage stands, brown hair/ears/tail, ice-blue gown, hand extended; Winter Princess stands independently, lighter hair/ears/tail, blue eyes, magenta cape; Tabby sits, grey tabby, serious face, red scarf and antlers.
 - Tree roughly 1.5× mage height in composition, full tree and star visible, behind and offset left. Keep foreground faces and hit targets unobstructed. Use substantial negative space (roughly 35–40%) around the casting hand and sky.
 - Soft night sky, restrained distant evergreens, snow ground, subtle moving aurora. Quiet idle state: gentle snow, twinkling bulbs and slowly moving aurora.
-- Do not use flattened reference as the runtime background. Independently positioned layers; see assets/README.md for known alpha/background limitations. Do not silently regenerate or change character designs.
+- Do not use flattened reference as the runtime background. Independently positioned layers; use the verified `-alpha.png` sprites; see assets/README.md for current asset status. Do not silently regenerate or change character designs.
 
 ## Layout and accessibility
 - Full viewport (use dynamic viewport units with fallback); no scrolling or required rotation. Support iPhone/iPad and desktop, both portrait and landscape, safe areas and resizing.
@@ -59,5 +59,6 @@ Aurora: tap sky ribbon to change colors or flow with smooth transitions. Aurora 
 - On first interaction music starts if supplied; absent audio never breaks scene; sound effects don't restart backing song.
 - Build passes; Pages URL works after deployment. Until then, report it as not yet deployed.
 
-Current state: six PNG sources; real-alpha derivatives, empty backdrop, song, SFX and application are outstanding. Start by preparing assets, then implement the scene and deploy.
+Current state: six PNG sources and four verified RGBA foreground derivatives. Empty backdrop, song, SFX and application are outstanding. Follow [PLAN.md](PLAN.md) for the harness-agnostic implementation sequence; this document specifies the required behavior regardless of the developer or coding assistant.
+
 

@@ -4,9 +4,11 @@ A full-screen interactive winter illustration for children, built as a static we
 
 ## Artwork
 
-The source artwork is in [assets/](assets/). See [asset inventory and preparation](assets/README.md) before using any sprite. The current isolated PNGs have a rendered checkerboard, **not transparency**. The clean empty background is not yet available.
+The source artwork is in [assets/](assets/). See [asset inventory and preparation](assets/README.md) before using any sprite. Use the verified transparent `-alpha.png` sprites. The original RGB checkerboard PNGs are reference only. The clean empty background is not yet available.
 
 ## Build brief
+
+Start with the [implementation plan](PLAN.md) — a harness-agnostic sequence of milestones and acceptance criteria.
 
 See [AGENTS.md](AGENTS.md) for the complete implementation requirements, spell lists, mobile composition, animation, audio and acceptance criteria.
 
@@ -20,4 +22,5 @@ See [AGENTS.md](AGENTS.md) for the complete implementation requirements, spell l
 No backend, analytics, login, visible UI, or personal identifiers. Do not commit source photographs, credentials, personal names or private data. Use only the fictional aliases in this repository.
 
 The original song will be produced separately in Suno and supplied later. Until then, keep playback optional and the experience fully functional in silence.
+
 
