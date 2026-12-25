@@ -5,9 +5,10 @@ function setup(play: () => Promise<void>) {
   const music = { play: vi.fn(play), pause: vi.fn(), loop: false, volume: 1 };
   const node = { connect: vi.fn((n: unknown) => n) };
   const starts = vi.fn();
+  let loud = false;
   const ctx = {
     state: 'running', destination: {}, resume: async () => {}, suspend: async () => {}, close: async () => {},
-    createAnalyser: () => ({ ...node, fftSize: 0, frequencyBinCount: 128, getByteFrequencyData: (a: Uint8Array) => a.fill(100) }),
+    createAnalyser: () => ({ ...node, fftSize: 0, frequencyBinCount: 128, getByteFrequencyData: (a: Uint8Array) => a.fill((loud = !loud) ? 220 : 120) }),
     createMediaElementSource: () => node, createGain: () => ({ ...node, gain: { value: 1 } }),
     createBufferSource: () => ({ ...node, start: starts, stop: vi.fn() }), decodeAudioData: async () => ({}),
   };
@@ -35,7 +36,9 @@ it('starts the looping song on the first tap and never restarts it', async () =>
   expect(s.music.play).toHaveBeenCalledTimes(1);
   expect(s.music.loop).toBe(true);
   expect(s.starts).toHaveBeenCalledTimes(1);
-  expect(a.level()).toBeGreaterThan(0);
+  const beats = Array.from({ length: 60 }, () => a.level()!);
+  expect(Math.max(...beats)).toBeGreaterThan(0.2);
+  expect(Math.max(...beats)).toBeLessThanOrEqual(1);
 });
 
 it('retries a blocked start on the next tap', async () => {

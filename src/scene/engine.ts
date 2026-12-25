@@ -214,8 +214,6 @@ export class SceneEngine {
     this.purr.anim.cancel();
     this.purr = null;
     this.audio.setPurring(false);
-    // lifting the finger is the gesture browsers accept for starting sound
-    this.audio.unlock();
   }
 
   private listen(): void {
@@ -231,7 +229,11 @@ export class SceneEngine {
       at(e, (id, x, y) => this.gestures.down(id, x, y));
     }, opt);
     root.addEventListener('pointermove', (e) => at(e, (id, x, y) => this.gestures.move(id, x, y)), opt);
-    root.addEventListener('pointerup', (e) => at(e, (id, x, y) => this.gestures.up(id, x, y)), opt);
+    root.addEventListener('pointerup', (e) => {
+      // any first touch starts the song, even one that only draws a trail
+      this.audio.unlock();
+      at(e, (id, x, y) => this.gestures.up(id, x, y));
+    }, opt);
     root.addEventListener('pointercancel', (e) => this.gestures.cancel(e.pointerId), opt);
     root.addEventListener('contextmenu', (e) => e.preventDefault(), opt);
     // iOS Safari still offers pinch zoom and scroll bounce without these
