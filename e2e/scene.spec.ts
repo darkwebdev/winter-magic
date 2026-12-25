@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const SIZES = [[360, 640], [390, 844], [844, 390], [768, 1024], [1024, 768], [1440, 900]] as const;
+const SIZES = [[360, 640], [390, 844], [844, 390], [740, 300], [568, 232], [768, 1024], [1024, 768], [1440, 900]] as const;
 const scene = (p: Page) => p.locator('.scene');
 
 async function open(page: Page) {
@@ -37,7 +37,7 @@ for (const [width, height] of SIZES) {
 
     // the ribbon moves, so sweep down the open sky until it answers
     for (let y = 0.02; y < 0.5 && !(await root.getAttribute('data-aurora')); y += 0.05)
-      await page.mouse.click(width * 0.85, height * y);
+      await page.mouse.click(width * 0.5, height * y);
     await expect(root).toHaveAttribute('data-aurora', /\d/);
 
     const overflow = await page.evaluate(() => {

@@ -10,6 +10,8 @@ const NOTCH_WIDE: Insets = { top: 0, right: 47, bottom: 21, left: 47 };
 const VIEWS: [number, number, Insets][] = [
   [360, 640, NO_INSETS], [390, 844, NOTCH_TALL], [844, 390, NOTCH_WIDE], [768, 1024, NO_INSETS],
   [1024, 768, NO_INSETS], [1440, 900, NO_INSETS], [2560, 1080, NO_INSETS], [900, 900, NO_INSETS], [667, 375, NO_INSETS],
+  // phones held sideways with the browser bars showing
+  [844, 340, NOTCH_WIDE], [740, 300, NO_INSETS], [667, 331, NO_INSETS], [568, 232, NO_INSETS],
 ];
 
 describe('assets', () => {
