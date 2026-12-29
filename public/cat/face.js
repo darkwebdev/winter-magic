@@ -18,9 +18,9 @@ function faceZ(x,y){
  const f=sqrt(max(0,1-sq(x/(width(y)||.0001))));
  const jowl=.17*gauss(x-.56,.3)*gauss(y+.3,.27);
  const brow=.066*gauss(x-.372,.256)*gauss(y-.206-.141*(x-.35),.11);
- const muzzle=.11*gauss(x,.27)*gauss(y+.4,.2)+.29*gauss(x-.21,.225)*gauss(y+.4,.17)-.018*gauss(x,.115)*gauss(y+.272,.082);
- const bridge=.115*Math.exp(-pow(x/.165,4))*gauss(y+.17,.22)+.091*gauss(x,.104)*gauss(y+.237,.106);
- const chin=.45*gauss(x,.29)*gauss(y+.62,.15)+.07*gauss(x,.34)*gauss(y-.3,.2);
+ const muzzle=.11*gauss(x,.27)*gauss(y+.4,.2)+.185*gauss(x-.21,.235)*gauss(y+.4,.18)-.018*gauss(x,.115)*gauss(y+.272,.082);
+ const bridge=.05*Math.exp(-pow(x/.165,4))*gauss(y+.17,.22)+.06*gauss(x,.104)*gauss(y+.237,.106);
+ const chin=.36*gauss(x,.29)*gauss(y+.62,.15)+.07*gauss(x,.34)*gauss(y-.3,.2);
  const cleft=.052*gauss(x,.027)*gauss(y+.389,.09)+.02*gauss(y+.495+.06*smooth(.03,.16,x),.024)*gauss(x,.17);
  const base=depth(y)*f+f*f*(jowl+brow+muzzle+bridge+chin-cleft);
  const t=aperture(x),dy=y-mix(lidBottom(t),lidTop(t),.5);
@@ -256,10 +256,10 @@ function nose(parent){
   let a=tau*u,b=(v-.5)*pi;
   let x=.088*sin(a)*cos(b)*(1+.54*sin(b)),y=.053*sin(b)-.269-.007*sq(x/.11)+.006*gauss(abs(x)-.056,.027);
   y-=.006*gauss(x,.026)*smooth(-.264,-.219,y);
-  return V(x,y,1.003+.064*cos(a)*cos(b)+.106*(y+.27)-.031*gauss(abs(x)-.057,.029)*gauss(y+.278,.015)-.008*gauss(x,.006)*smooth(-.264,-.316,y))
+  return V(x,y,0.893+.064*cos(a)*cos(b)+.106*(y+.27)-.031*gauss(abs(x)-.057,.029)*gauss(y+.278,.015)-.008*gauss(x,.006)*smooth(-.264,-.316,y))
  });
  coat(parent,g,p=>{
-  let border=smooth(1.020,1.058,p.z+.011*noise(p.x*128,p.y*132));
+  let border=smooth(0.910,0.948,p.z+.011*noise(p.x*128,p.y*132));
   const nostril=gauss(abs(p.x)-.055,.03)*gauss(p.y+.277-.31*(abs(p.x)-.055),.011);
   return C(0x2b1f1f).lerp(C(0xa8745c),border*(.85+.11*cos(32*p.x)+.131*noise(310*p.x,p.y*313)))
     .multiplyScalar(1-.83*nostril)
@@ -268,7 +268,7 @@ function nose(parent){
  const velvet=matte(0x534d4b);
  for(let i=0;i<174;i++){
   const x=(rand()-.5)*.167,y=-.219-.012*sq(x/.085)-.007*gauss(x,.022);
-  const h=.005+.015*rand(),z=1.021+.019*rand()-.011*sq(x/.082);
+  const h=.005+.015*rand(),z=0.911+.019*rand()-.011*sq(x/.082);
   tube(parent,[[x,y-h*.51,z],[x+.013*x,y+.003,z-.006],[x*1.04,y+h,faceZ(x,y+h)]],
     t=>.00093*(1-t),velvet,3,3)
  }
@@ -285,9 +285,9 @@ function nose(parent){
   strand.setAttribute('color',new T.Float32BufferAttribute(tint,3))
  }
  const line=(x,y,d=.007)=>[x,y,faceZ(x,y)+d];
- tube(parent,[[0,-.311,1.026],[0,-.359,0.961],line(0,-.44,.02),line(0,-.496,.003)],t=>.005+.023*sq(1-t),dark);
+ tube(parent,[[0,-.311,0.916],[0,-.359,0.851],line(0,-.44,.02),line(0,-.496,.003)],t=>.005+.023*sq(1-t),dark);
  for(let s of [-1,1]){
-  tube(parent,[[.098*s,-.248,1.014],[.073*s,-.263,1.039],[.048*s,-.275,1.045],[.027*s,-.301,1.037],[.018*s,-.32,1.017]],t=>.0088*sin(pi*t)**.88+.0007,dark);
+  tube(parent,[[.098*s,-.248,0.904],[.073*s,-.263,0.929],[.048*s,-.275,0.935],[.027*s,-.301,0.927],[.018*s,-.32,0.907]],t=>.0088*sin(pi*t)**.88+.0007,dark);
   tube(parent,[line(0,-.487,.003),line(.05*s,-.499,.001),line(.112*s,-.512,.001),line(.168*s,-.532,.001)],t=>.0052-.0022*t+.003*gauss(t-.97,.07),dark);
   for(let i=0;i<12;i++){
    let x=.197+.044*(i%4)+.012*Math.floor(i/4)+.012*rand(),y=-.302-.041*Math.floor(i/4)+.007*(i%4)+.009*rand();
