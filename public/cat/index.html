@@ -12,11 +12,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas
 #status{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:2rem;pointer-events:none}
 #status.loading:before{content:"";margin:0 auto 1em;width:26px;height:26px;border-radius:50%;border:2px solid #ffffff3b;border-top-color:white;animation:turn .9s linear infinite}
 @keyframes turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#status.loading:before{animation:none}}
+#outfit{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));border:1px solid #ffffff59;background:#0b1c2bbf;border-radius:22px;min-height:42px;padding:0 16px;color:#f6fafc;font:500 14px system-ui;cursor:pointer}
+#outfit:hover{background:#203649}#outfit[aria-pressed=true]{background:#722331}#outfit:focus-visible{outline:3px solid white;outline-offset:3px}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
 <div id="status" role="status" class="loading">Loading Grumpy Christmas Cat…</div>
+<button type="button" id="outfit" hidden aria-pressed="false">Christmas outfit</button>
 <noscript>Enable JavaScript to see the 3D cat.</noscript>
 <script type="module" src="./main.js"></script>
 </body>

@@ -1,12 +1,23 @@
 import * as T from 'three';
+export const dressed={value:0};
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const V=(...a)=>new T.Vector3(...a), pi=Math.PI, tau=2*pi;
 export const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(n,b)), smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 export const mix=(a,b,t)=>a+(b-a)*t, sq=x=>x*x, gauss=(x,w)=>Math.exp(-sq(x/w));
+// Smooth variation in adjacent locks, at a coarser scale than individual fibers.
+function hash(x,y){
+ let h=Math.imul(x,73856093)^Math.imul(y,19349663);
+ h=Math.imul(h^(h>>>16),0x45d9f3b);
+ return (h^(h>>>16))/2147483648
+}
+export function noise(x,y){
+ const i=Math.floor(x),j=Math.floor(y),u=smooth(0,1,x-i),v=smooth(0,1,y-j);
+ return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v)
+}
 let seed=83241;
 export const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 export const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<620;
-const quality=mobile ? .48 : 1;
+const quality=mobile ? .37 : 1;
 export const group=(parent,x=0,y=0,z=0)=>{let g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
 export function mesh(parent,g,m){let obj=new T.Mesh(g,m);parent.add(obj);return obj}
 export function ball(parent,pos,radii,mat,n=32){
@@ -39,35 +50,52 @@ const lightShader= `
  void main(){
   vec3 n=normalize(vN);
   vec3 viewDir=normalize(vView);
-  float key=dot(n,normalize(vec3(-.48,.78,.62)));
-  float fill=dot(n,normalize(vec3(.8,.3,.45)));
-  float edge=pow(1.-clamp(dot(n,viewDir),0.,1.),2.6);
-  float backL=max(0.,dot(n,normalize(vec3(-.96,.28,-.48))));
-  float backR=max(0.,dot(n,normalize(vec3(.96,.46,-.57))));
-  vec3 light=vec3(.214,.163,.212)+vec3(.96,.80,.68)*(.49+.51*key)+vec3(.168,.203,.311)*(.45+.55*fill);
-  vec3 col=vCol*light;
-  vec3 glow=(vec3(1.,.55,.238)*pow(backL,3.)+vec3(.64,.66,1.)*pow(backR,3.));
-  float exposed=mix(smoothstep(.57,1.42,abs(vWorld.x)),1.,smoothstep(1.43,2.38,vWorld.y));
-  exposed*=smoothstep(.018,.28,vWorld.y);
-  exposed*=1.-.94*(1.-smoothstep(.68,1.14,abs(vWorld.x)))*smoothstep(1.86,2.1,vWorld.y)*(1.-smoothstep(2.42,2.67,vWorld.y));
-  col*=.71+.29*smoothstep(.018,.212,vWorld.y);
-  col+=exposed*glow*(.35+4.4*edge)*(sqrt(vCol)+.48)+edge*vec3(.034,.024,.038);
+  vec3 keyDir=normalize(vec3(-.72,.86,.75));
+  float key=dot(n,keyDir);
+  float fill=dot(n,normalize(vec3(.8,.33,.32)));
+  float edge=pow(1.-abs(clamp(dot(n,viewDir),-1.,1.)),3.);
+  float rim=max(0.,dot(n,normalize(vec3(.47,.67,-.82))));
+  vec3 light=vec3(.252,.264,.279)+vec3(.744,.708,.67)*pow(max(0.,.26+.74*key),1.45)
+    +vec3(.234,.246,.26)*max(0.,.46+.54*fill)+vec3(.468,.492,.526)*rim*rim;
+  float ground=smoothstep(.018,.285,vWorld.y);
+  vec3 col=vCol*light*(.45+.55*ground);
+  // Scattered light passing through thin pink skin in the upper pinnae.
+  float thin=smoothstep(.03,.13,vCol.r-vCol.g)*smoothstep(.59,.87,vCol.b/max(vCol.g,.001))*smoothstep(4.09,4.52,vWorld.y);
+  float through=max(0.,dot(-n,normalize(vec3(.47,.67,-.82))));
+  col+=thin*vec3(.232,.085,.064)*(.31+.69*through);
+  col+=sqrt(vCol)*edge*ground*(.032+.31*rim+.107*max(0.,key));
+  // Roll off the highlights on the pale guard hairs.
+  vec3 shoulder=max(col-.74,vec3(0.));
+  col=min(col,vec3(.74))+shoulder/(1.+shoulder*2.9);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`;
 function coatShader(hair){
- return new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,
+ const material=new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{dressed},
+
  vertexShader:`
  varying vec3 vCol,vN,vView,vWorld;
+ attribute vec2 lightAccess;uniform float dressed;
+ #ifdef RUFF
+  uniform mat4 neckFrame;
+ #endif
  ${hair?'attribute vec3 strand; attribute float breadth;':''}
  void main(){
    vec4 w=modelMatrix*vec4(position,1.);
-   vN=mat3(modelMatrix)*normal; vView=cameraPosition-w.xyz;
-   vCol=color;vWorld=w.xyz;
-   ${hair?`vec3 crossDir=cross(vView,mat3(modelMatrix)*strand);
+   mat3 frame=mat3(modelMatrix);
+   #ifdef RUFF
+    float lock=1.-smoothstep(-1.02,-.42,position.y);
+    w=mix(w,neckFrame*vec4(position,1.),lock);
+    frame=frame*(1.-lock)+mat3(neckFrame)*lock;
+   #endif
+   vN=frame*normal; vView=cameraPosition-w.xyz;
+   vCol=color*mix(lightAccess.x,lightAccess.y,dressed);vWorld=w.xyz;
+   ${hair?'vCol*=2.;':''}
+   ${hair?`vec3 crossDir=cross(vView,frame*strand);
     w.xyz+=breadth*crossDir/max(length(crossDir),.0001);`:''}
    gl_Position=projectionMatrix*viewMatrix*w;
  }`,fragmentShader:lightShader})
+ material.defaultAttributeValues.lightAccess=[1,1];return material
 }
 const hide=coatShader(false),fluff=coatShader(true);
 export function colorGrid(g,paint){
@@ -83,12 +111,13 @@ export function colorGrid(g,paint){
 export function fur(parent,g,density,groom,paint){
  let pos=g.attributes.position,norm=g.attributes.normal,uv=g.attributes.uv,id=g.index.array;
  const point=(attr,i)=>V().fromBufferAttribute(attr,i);
- let areas=new Float32Array(id.length/3),total=0;
+ let areas=new Float64Array(id.length/3),total=0;
  for(let i=0;i<id.length;i+=3){
   let a=point(pos,id[i]),b=point(pos,id[i+1]),c=point(pos,id[i+2]);
   total+=.5*b.sub(a).cross(c.sub(a)).length();areas[i/3]=total;
  }
- let count=Math.floor(total*density*quality),xyz=new Float32Array(9*count),nn=new Float32Array(9*count),rgb=new Float32Array(9*count),directions=new Float32Array(9*count),widths=new Float32Array(count*3);
+ let count=Math.floor(total*density*quality),xyz=new Float32Array(9*count),nn=new Int8Array(9*count),rgb=new Uint8Array(9*count),directions=new Int8Array(9*count),widths=new Float32Array(count*3);
+ const roots=new Uint32Array(count);
  let t=0,k=0;
  for(let j=0;j<count;j++){
   const target=(j+rand())/count*total;
@@ -99,33 +128,41 @@ export function fur(parent,g,density,groom,paint){
   let p=interp(pos),n=interp(norm).normalize();
   let u=uv?uv.getX(a)*x+uv.getX(b)*y+uv.getX(c)*z:0,v=uv?uv.getY(a)*x+uv.getY(b)*y+uv.getY(c)*z:0;
   let cfg=groom(p,n,u,v);if(!cfg)continue;
+  roots[k]=x>y&&x>z?a:y>z?b:c;
   const [dir,len,w,scatter=.19]=cfg;
   let d=dir.clone().normalize().add(V(rand()-.5,rand()-.5,rand()-.5).multiplyScalar(scatter)).multiplyScalar(len*(.54+.81*rand()));
   let col=paint?paint(p,u,v):interp(g.attributes.color);
-  let light=.65+.62*rand(),width=w*(.53+.79*rand())/(mobile ? .78 : 1);
-  n.addScaledVector(d,.7).normalize();
+  let light=.847+.32*rand(),width=w*(.57+.89*rand())/(mobile ? .68 : 1);
+  const tipped=rand()<.21;
+  if(tipped)light*=.91;
+  const tip=tipped ? .54 : 1.145;
+  // Normals and strand tangents need only a direction. Pack them as signed
+  // bytes, and store linear reflectance with room for bright individual hairs.
+  n.addScaledVector(d,.7).setLength(127);
+  const tangent=d.clone().setLength(127);
   for(let h=0;h<3;h++){
    let l=k*3+h;
    widths[l]=h==2?0:h?width:-width;
    p.toArray(xyz,l*3);if(h==2){xyz[l*3]+=d.x;xyz[l*3+1]+=d.y;xyz[l*3+2]+=d.z}
-   n.toArray(nn,l*3);d.toArray(directions,l*3);
-   let bright=light*(h==2?1.19:.90);
-   rgb[l*3]=(col.r??col.x)*bright;rgb[l*3+1]=(col.g??col.y)*bright;rgb[l*3+2]=(col.b??col.z)*bright
+   n.toArray(nn,l*3);tangent.toArray(directions,l*3);
+   let bright=127.5*light*(h==2?tip:1.012);
+   rgb[l*3]=clamp(Math.round((col.r??col.x)*bright),0,255);
+   rgb[l*3+1]=clamp(Math.round((col.g??col.y)*bright),0,255);
+   rgb[l*3+2]=clamp(Math.round((col.b??col.z)*bright),0,255)
   }k++
  }
  const geo=new T.BufferGeometry();
- for(let [name,array,size] of [['position',xyz,3],['normal',nn,3],['color',rgb,3],['strand',directions,3],['breadth',widths,1]])geo.setAttribute(name,new T.BufferAttribute(array.subarray(0,k*3*size),size));
+ for(let [name,array,size] of [['position',xyz,3],['normal',nn,3],['color',rgb,3],['strand',directions,3],['breadth',widths,1]])geo.setAttribute(name,new T.BufferAttribute(array.subarray(0,k*3*size),size,array.BYTES_PER_ELEMENT===1));
+ if(g.userData.coat){
+  g.userData.strands=geo;geo.userData.roots=roots.subarray(0,k)
+ }
  const hair=mesh(parent,geo,fluff);hair.raycast=()=>{};return hair
 }
 export function coat(parent,g,paint,density,groom){
+ g.userData.coat=true;
  let skin=mesh(parent,colorGrid(g,paint),hide);
  if(density)fur(parent,g,density,groom,paint);return skin
 }
-export function oval(rx,ry,rz,deform=(p)=>p,n=80,m=52){
- return grid(n,m,(u,v)=>{let a=tau*(u-.5),b=pi*(v-.5);
- return deform(V(rx*Math.cos(b)*Math.sin(a),ry*Math.sin(b),rz*Math.cos(a)*Math.cos(b)),u,v)})
-}
-
 // Batch rigid details only. Eyelids, bell, ears and tail keep their own transforms.
 export function batchDetails(parent,material){
  const parts=parent.children.filter(child=>child.material===material);
@@ -138,4 +175,30 @@ export function batchDetails(parent,material){
  batch.raycast=parts[0].raycast;
  parent.remove(...parts);
  for(const piece of pieces)piece.dispose()
+}
+
+// Surface nets. A single shared vertex per intersected cell keeps blends smooth.
+export function surface(field,step,nx,ny,nz,x0,y0,z0){
+ let dims=[1,nx,nx*ny],size=nx*ny*nz;
+ let f=new Float32Array(size),vid=new Int32Array(size),points=[],indices=[],uv=[];
+ const at=(x,y,z)=>x+nx*(y+ny*z),world=(x,y,z)=>[x0+x*step,y0+y*step,z0+z*step];
+ for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)f[at(x,y,z)]=field(x0+x*step,y0+y*step,z0+z*step);
+ const corners=[0,1,nx,nx+1,nx*ny,nx*ny+1,nx*ny+nx,nx*ny+nx+1];
+ for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
+  let h=at(x,y,z),count=0,sx=0,sy=0,sz=0;
+  for(let a=0;a<8;a++)for(let k=0;k<3;k++){
+   let bit=1<<k;if(a&bit)continue;
+   let p=f[h+corners[a]],q=f[h+corners[a|bit]];if((p<0)===(q<0))continue;
+   let t=p/(p-q);count++;sx+=(a&1)+(k===0?t:0);sy+=((a>>1)&1)+(k===1?t:0);sz+=((a>>2)&1)+(k===2?t:0)
+  }
+  if(!count)continue;
+  vid[h]=points.length/3;points.push(...world(x+sx/count,y+sy/count,z+sz/count));uv.push(0,0);
+  for(let k=0;k<3;k++){
+   if((f[h]<0)===(f[h+dims[k]]<0))continue;
+   let j=dims[(k+1)%3],l=dims[(k+2)%3];
+   let a=vid[h],b=vid[h-j],c=vid[h-j-l],d=vid[h-l];
+   if(f[h]<0)indices.push(a,b,c,a,c,d);else indices.push(a,d,c,a,c,b)
+  }
+ }
+ let g=new T.BufferGeometry();g.setIndex(indices);g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g
 }

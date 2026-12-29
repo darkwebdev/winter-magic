@@ -20,29 +20,31 @@ function sky(scene){
  void main(){
   vec3 d=normalize(dir);
   float h=d.y+.027*noise(d.xz*4.3)+.013*sin(d.x*14.+d.z*9.);
-  vec3 col=mix(vec3(.003,.011,.054),vec3(.016,.073,.267),1.-smoothstep(-.19,.21,h));
-  col+=vec3(.041,.096,.202)*exp(-pow(abs(h+.21)*6.,2.));
+  vec3 col=mix(vec3(.004,.01,.022),vec3(.029,.059,.098),1.-smoothstep(-.19,.21,h));
+  col+=vec3(.046,.068,.106)*exp(-pow(abs(h+.21)*6.,2.));
   float mist=noise(d.xy*6.+d.z*7.)*.6+noise(d.xy*17.+d.z*9.)*.25;
-  col+=vec3(.022,.052,.121)*mist*(1.-smoothstep(-.13,.22,h));
+  col+=vec3(.027,.043,.064)*mist*(1.-smoothstep(-.13,.22,h));
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`});
  let dome=mesh(scene,new T.SphereGeometry(62,48,32),mat);dome.frustumCulled=false;dome.renderOrder=-5
 }
-function snowField(scene){
+function snowField(scene,tail){
+ const arc=tail.userData.shadow.map(()=>new T.Vector2());
  const shape=(u,v)=>{
   const a=u*tau,r=13*v,x=r*sin(a),z=r*cos(a);
-  let y=.019+smooth(1.31,2.77,r)*(.076*sin(2.46*x+z)+.061*cos(z*2.7-x)+.079*cos(1.56*x-1.11*z)+.039*sin(4.29*x+3.1*z));
-  y-=smooth(2.22,7,r)*1.13;
+  let y=.019+smooth(2.42,3.98,r)*(.076*sin(2.46*x+z)+.061*cos(z*2.7-x)+.079*cos(1.56*x-1.11*z)+.039*sin(4.29*x+3.1*z));
+  y-=smooth(3.12,8,r)*1.13;
   return V(x,y,z)
  };
  let g=grid(220,108,shape);
- const snow=new T.ShaderMaterial({side:T.DoubleSide,
+ const snow=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{arc:{value:arc}},
  vertexShader:`varying vec3 p,n;
  void main(){p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`
  varying vec3 p,n;
  ${noise}
+ uniform vec2 arc[11];
  float shadow(vec2 center,vec2 size){vec2 q=(p.xz-center)/size;return exp(-dot(q,q));}
  void main(){
   float r=length(p.xz);
@@ -50,24 +52,42 @@ function snowField(scene){
   float L=dot(N,normalize(vec3(-.72,.44,-.52)));
   float dust=hash(floor(p.xz*109.));
   float banks=noise(p.xz*2.3)*.65+noise(p.xz*6.)*.29;
-  vec3 col=mix(vec3(.151,.316,.704),vec3(.82,.867,1.),smoothstep(-.28,.75,L+.21*banks));
-  col+=vec3(.24,.17,.13)*exp(-.65*length(p.xz-vec2(-1.6,-.64)));
-  col+=.081*(dust-.4)+.48*smoothstep(.977,.999,dust);
-  float s=.7*shadow(vec2(.12,.03),vec2(1.83,1.21))+.47*shadow(vec2(-1.73,-.08),vec2(.6,.65));
-  col=mix(col,vec3(.079,.132,.308),min(.96,s));
+  vec3 col=mix(vec3(.168,.246,.349),vec3(.604,.69,.79),smoothstep(-.28,.75,L+.21*banks));
+  col+=vec3(.12,.11,.08)*exp(-.65*length(p.xz-vec2(-1.6,-.64)));
+  col+=.059*(dust-.4)+.27*smoothstep(.993,.999,dust);
+  float s=.89*shadow(vec2(.26,-.46),vec2(1.64,1.53))+.28*shadow(vec2(1.,-1.),vec2(1.29,1.86));
+  col=mix(col,vec3(.073,.104,.143),min(.96,s));
   float feet=0.;
   for(int i=0;i<2;i++){
    float b=float(i)*2.-1.;
-   feet+=shadow(vec2(b*.344,1.),vec2(.414,.357))+.89*shadow(vec2(b*1.065,.488),vec2(.426,.421));
+   feet+=1.36*shadow(vec2(b*.216,1.),vec2(.238,.302))+1.1*shadow(vec2(b*.571,.373),vec2(.235,.303));
+   feet+=1.36*shadow(vec2(b*.72-.055,-.52),vec2(.565,.839));
   }
-  feet+=shadow(vec2(-1.77,-.32),vec2(.52,.56))+.65*shadow(vec2(0.),vec2(1.39,.69));
-  col=mix(col,vec3(.029,.022,.063),min(.98,feet));
+  feet+=1.19*shadow(vec2(0.,-.76),vec2(.923,.895));
+  float tailDistance=10.;
+  if(r<3.6){
+   for(int i=1;i<11;i++){
+    vec2 v=arc[i]-arc[i-1],q=p.xz-arc[i-1];
+    vec2 d=q-v*clamp(dot(q,v)/dot(v,v),0.,1.);
+    tailDistance=min(tailDistance,dot(d,d));
+   }
+   feet+=1.02*exp(-tailDistance*17.)+.23*exp(-tailDistance*3.);
+  }
+  col=mix(col,vec3(.011,.017,.024),min(.99,feet));
   float haze=smoothstep(3.,12.,r);
-  col=mix(col,vec3(.082,.181,.401),haze*.94);
+  col=mix(col,vec3(.106,.158,.217),haze*.94);
   gl_FragColor=vec4(col,1.-smoothstep(8.5,12.95,r));
   #include <colorspace_fragment>
  }`});
  snow.transparent=true;mesh(scene,g,snow).renderOrder=-1;
+ const point=V();
+ return ()=>{
+  tail.updateMatrix();
+  tail.userData.shadow.forEach((v,i)=>{
+   point.copy(v).applyMatrix4(tail.matrix);
+   arc[i].set(point.x,point.z)
+  })
+ }
 }
 function particles(scene,count,kind){
  const geo=new T.BufferGeometry(),pts=[],props=[];
@@ -100,10 +120,10 @@ function particles(scene,count,kind){
   #if KIND == 1
    size=(.026+.074*data.y*data.y)/max(1.,d);
    blur=clamp(abs(d-11.)/8.,.25,1.);
-   alpha=.67*(1.-blur*.64)*smoothstep(2.,7.,d);
+   alpha=.52*(1.-blur*.64)*smoothstep(2.,7.,d);
    tint=vec3(.82,.92,1.);
   #elif KIND == 2
-   alpha=.69+.19*sin(data.x*44.+time*1.47);
+   alpha=.37+.13*sin(data.x*44.+time*1.47);
    size=.001+data.z*.005;
    tint=vec3(1.);
   #endif
@@ -121,8 +141,8 @@ function particles(scene,count,kind){
  let obj=new T.Points(geo,mat);obj.frustumCulled=false;scene.add(obj);
  return mat.uniforms
 }
-export function winter(scene){
- sky(scene);snowField(scene);
- let layers=[particles(scene,2900,0),particles(scene,mobile?460:840,1),particles(scene,430,2)];
- return(t,h)=>{for(let u of layers){u.time.value=t;u.pixels.value=h}}
+export function winter(scene,tail){
+ sky(scene);const shadow=snowField(scene,tail);
+ let layers=[particles(scene,1560,0),particles(scene,mobile?340:610,1),particles(scene,270,2)];
+ return(t,h)=>{shadow();for(let u of layers){u.time.value=t;u.pixels.value=h}}
 }

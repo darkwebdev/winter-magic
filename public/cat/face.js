@@ -1,176 +1,350 @@
 import * as T from 'three';
-import {V,C,clamp,sq,gauss,smooth,mix,rand,pi,tau,group,grid,mesh,ball,tube,matte,coat,batchDetails} from './geometry.js';
-const {sin,cos,abs,pow,sqrt}=Math;
-const ivory=C(0xffe8ce),charcoal=C(0x231a22),silver=C(0x6a6066);
-const width=y=>1.316-.281*y-.033*y*y;
-const ring=y=>pow(Math.max(0,1-pow(abs(y/.826),2.28)),1/2.28);
-function relief(x,y){
- x=abs(x);
- return .149*gauss(x-.21,.3)*gauss(y+.196,.226)+.074*gauss(x,.16)*gauss(y,.36)
- +.084*gauss(x-.52,.4)*gauss(y-.34,.128)-.078*gauss(x-.5,.29)*gauss(y-.149,.139)
- +.06*gauss(x,.3)*gauss(y+.39,.26)
-}
+import {ruff,bodyColor,groom} from './body.js';
+import {V,C,dressed,clamp,sq,gauss,smooth,mix,rand,pi,tau,group,grid,mesh,ball,tube,matte,coat,batchDetails,mobile,noise} from './geometry.js';
+const {sin,cos,abs,pow,sqrt,max,min,sign}=Math;
+const ivory=C(0xfffefa),charcoal=C(0x454749),silver=C(0xd1d2d0);
+const width=y=>(.855-.138*y+.072*gauss(y+.292,.307)+.056*gauss(y+.499,.199))*sqrt(max(0,1-sq(y/(y>0?.733:.807))));
+const depth=y=>.746*sqrt(max(0,1-sq(y/(y>0?.733:.807))));
+const eyeY=.063;
+const aperture=x=>clamp((abs(x)-.195)/.306);
+const arch=t=>sqrt(max(0,4*t*(1-t)));
+const lidTop=t=>eyeY+.034*(t-.5)+.062*arch(t)*(.81+.262*t);
+const lidBottom=t=>eyeY+.034*(t-.5)-.111*arch(t);
+const cornea=(x,y)=>.485+sqrt(max(.001,.214**2-sq(abs(x)-.301)-sq(y-eyeY-.009)));
 function faceZ(x,y){
- const r=ring(y),f=sqrt(Math.max(0,1-sq(x/(width(y)*r||.00001))));
- return 1.026*r*f+relief(x,y)*f*f
+ x=abs(x);
+ const f=sqrt(max(0,1-sq(x/(width(y)||.0001))));
+ const jowl=.092*gauss(x-.485,.29)*gauss(y+.217,.252);
+ const brow=.066*gauss(x-.372,.256)*gauss(y-.206-.141*(x-.35),.11);
+ const muzzle=.293*gauss(x-.184,.226)*gauss(y+.359,.181)-.018*gauss(x,.115)*gauss(y+.272,.082);
+ const bridge=.137*gauss(x,.157)*gauss(y+.093,.295)+.091*gauss(x,.104)*gauss(y+.237,.106);
+ const chin=.33*gauss(x,.283)*gauss(y+.601,.147);
+ const cleft=.052*gauss(x,.027)*gauss(y+.389,.09)+.031*gauss(y+.477+.045*smooth(0,.177,x),.026)*gauss(x,.228);
+ const base=depth(y)*f+f*f*(jowl+brow+muzzle+bridge+chin-cleft);
+ const t=aperture(x),dy=y-mix(lidBottom(t),lidTop(t),.5);
+ const d=Math.hypot((x-.348)/.153,dy/.085);
+ const socket=.079*gauss(x-.348,.194)*gauss(dy,.123);
+ let z=base-socket;
+ const lip=cornea(x,y)-.016+.013*gauss(d-1.23,.171);
+ return mix(z,lip,smooth(1.65,1.04,d))
+}
+// A single loft runs from the crown down past the jaw to the shoulders.
+// Blend higher at the back to keep the curve of the nape unbroken.
+const rest=new T.Matrix4().makeRotationZ(-.126).setPosition(.13,3.744,.87);
+const local=rest.clone().invert();
+function neckWeight(y,a){
+ const front=smooth(.12,.98,cos(a)),back=smooth(.15,-.94,cos(a));
+ return smooth(-.07-.479*front+.461*back,-.612-.143*front+.332*back,y)
 }
 function headShape(u,v){
- const a=tau*(u-.5),y=.826*sin((v-.5)*pi),r=ring(y),x=width(y)*r*sin(a);
- return V(x,y,1.026*r*cos(a)+relief(x,y)*sq(Math.max(0,cos(a))))
+ const a=tau*(u-.5),y=v<.61?mix(-1.36,.017,v/.61):.017+.716*sin((v-.61)/.39*pi/2);
+ const x=width(y)*sin(a);
+ const p=V(x,y,cos(a)>0?faceZ(x,y):1.086*depth(y)*cos(a));
+ const w=neckWeight(y,a);
+ if(!w)return p;
+ const level=3.744+y-.126*sin(a)*.863*smooth(-1.2,-.33,y);
+ return p.lerp(ruff(level,a).applyMatrix4(local),w)
 }
-const wobble=(x,y)=>.012*sin(34*x+15*y)+.009*sin(75*x-28*y)+.008*sin(117*x-55*y);
-function pattern(p){
- const {x,y,z}=p, a=abs(x),j=wobble(x,y),f=smooth(.03,.57,z);
- const c=silver.clone().lerp(C(0x483e4a),.33+.21*sin(x*9+y*5)+.2*cos(y*21-x*4));
- const h=y+j,xx=a+.017*sin(y*13+x*12)+j;
- // Bands extend from the nape over the crown, tapering into an M.
- let fade=smooth(.151,.37,h+.065*cos(a*14));
- let m=xx-.12*(y-.35)-.032*sin(y*9);
- let dark=Math.max(gauss(xx+.014,.058),gauss(m-.134,.051),gauss(m-.293-.15*(y-.45),.055),gauss(m-.56-.27*(y-.5),.087));
- c.lerp(charcoal,clamp(dark*fade*1.61));
- c.lerp(C(0xe4c6a9),f*(.89*gauss(m-.222,.059)*gauss(h-.453,.208)+.45*gauss(xx-.066,.035)*gauss(h-.447,.2)));
- if(z<.42){
-  let lines=cos(y*24+2*sin(3*x)+sin(z*6)+j*17);
-  c.lerp(charcoal,.72*smooth(.0,.8,lines)*smooth(.46,.02,z)*smooth(.83,.46,y));
+function ruffBlend(p,u){
+ const a=tau*(u-.5);
+ return neckWeight(p.y,a)
+}
+const ripple=(x,y,z)=>.009*sin(35*x+14*y+6*z)+.005*sin(77*x-27*y+z*13)+.004*sin(114*x+51*y);
+// Measure length continuously along the sagittal arc so that markings
+// crossing the crown do not reverse or terminate at the top.
+function crown(c,p){
+ const {x,y,z}=p;
+ if(abs(x)>.51||y<-.63||(z>0&&y<.059))return c;
+ const arc=Math.atan2(y,z)+(y<0?tau:0);
+ const fine=noise(102*x,arc*17),tuft=noise(37*x,arc*5);
+ const a=abs(x+.01*tuft+.006*fine+.006*sin(arc*14+37*x));
+ const brow=gauss(arc-.36,.319);
+ const span=.204+.114*smooth(.28,1.27,arc)-.145*smooth(1.81,3.54,arc);
+ const q=(a+.011*sin(8*arc+12*x))/span;
+ const end=.113+.074*gauss(a-.091,.042)+.113*smooth(.165,.291,a);
+ const fade=smooth(end-.051,end+.113,y+.021*tuft);
+ const mask=smooth(1.69,.75,q)*(z>.21?fade:smooth(-.635,-.245,y));
+ const fork=q-.278*brow*gauss(q-.57,.39);
+ const channels=abs(sin(pi*(3.41*fork+.132*sin(arc*6+19*x))));
+ const line=gauss(channels,.603+.085*tuft);
+ const broken=clamp(.823+.298*noise(x*28,arc*7)+.142*fine);
+ const forkLine=gauss(a-.054-.095*brow,.028)*gauss(arc-.43,.338);
+ const center=gauss(a-.013-.029*brow,.047)*gauss(arc-.47,.53);
+ const pigment=clamp(.309+.102*tuft+.138*fine+.711*broken*line+.244*center+.28*forkLine);
+ return c.lerp(charcoal,mask*pigment*.96)
+}
+function pattern(p,u){
+ const w=ruffBlend(p,u);
+ const c=w===1?bodyColor(p.clone().applyMatrix4(rest)):markings(p);
+ if(w>0&&w<1)c.lerp(bodyColor(p.clone().applyMatrix4(rest)),w);
+ return crown(c,p)
+}
+function markings(p){
+ const {x,y,z}=p,a=abs(x),j=ripple(x,y,z),h=y+j,f=smooth(.03,.54,z);
+ let c=silver.clone();
+ const locks=noise(35*x+14*z,17*y-9*z);
+ if(z<.38){
+  let lines=cos(h*27+3*sin(3*x)+sin(z*6));
+  c.lerp(charcoal,.23*smooth(-.36,.97,lines)*smooth(.38,-.16,z)*smooth(.72,.18,y)*smooth(.18,.48,a));
+  c.lerp(charcoal,.25*smooth(.0,-.55,z)*gauss(x,.24))
  }
  if(f>0){
-  c.lerp(C(0xf5dfcc),f*.98*gauss(a-.58,.271)*gauss(h-.347-.09*(a-.5),.126));
-  c.lerp(C(0xc9a592),f*.56*gauss(a,.19)*gauss(h-.041,.21));
-  let stripe=h-.241+.82*(a-.77)+.12*sq(a-.77);
-  c.lerp(charcoal,smooth(.0,.32,z)*clamp(gauss(stripe,.097)*smooth(.52,.77,a)+.82*gauss(stripe+.304,.065)*smooth(.53,.87,a)+.63*gauss(stripe+.552,.069)*smooth(.58,.93,a)));
-  c.lerp(C(0xffeadb),f*.97*gauss(a-.49,.345)*gauss(h-.096-.16*(a-.5),.15));
-  let muzzle=.535-.36*h-.19*gauss(h,.139)-.17*sin(5*h+1.6)+j;
-  c.lerp(ivory,f*smooth(.097,-.04,h-.029*sin(7*a))*smooth(muzzle+.12,muzzle-.11,a));
-  c.lerp(C(0xffeed9),f*.93*gauss(a-.21,.329)*gauss(h+.17,.201));
-  let shadow=gauss(a-.48,.319)*gauss(h-.20-.225*(a-.48),.125);
-  c.lerp(C(0x442d28),f*shadow*.87);
-  c.lerp(C(0x362622),f*.93*gauss(a-.21-.183*(h-.2),.042)*gauss(h-.267,.109));
-  c.lerp(C(0xffdfbd),f*.82*gauss(a-.338-.23*(h-.3),.074)*gauss(h-.381,.112));
+  const brow=gauss(a-.424,.317)*gauss(h-.235-.18*(a-.41),.147);
+  const cheeks=smooth(.14,.46,a)*gauss(h+.205,.254);
+  c.lerp(ivory,clamp(f*brow+.87*smooth(-.04,.36,z)*cheeks));
+  let cheek=h+.021*locks+.131-.38*(a-.37)+.17*sq(a-.4);
+  c.lerp(charcoal,smooth(.1,.34,z)*smooth(.161,.321,a)*(.72*gauss(cheek,.049)+.39*gauss(cheek+.111,.037)+.17*gauss(cheek+.217,.048))*(1-.45*smooth(.398,.81,a)));
+  c.lerp(ivory,f*smooth(-.082,-.279,h-.082*cos(7*a))*smooth(.831,.389,a));
+  c.lerp(ivory,.96*gauss(a-.222,.21)*gauss(h+.32,.164)*f);
+  let t=aperture(a),dy=y-mix(lidBottom(t),lidTop(t),.5);
+  let d=Math.hypot((a-.348)/.153,dy/.085);
+  c.lerp(ivory,.96*f*gauss(d-1.4,.327));
+  c.lerp(charcoal,.46*f*gauss(y-.136-.16*(a-.35),.014)*gauss(a-.39,.128));
+  c.lerp(charcoal,.71*f*gauss(a-.247,.096)*gauss(h+.122,.076));
+  c.lerp(charcoal,.51*f*gauss(h+.156-.29*(a-.32),.033)*gauss(a-.348,.183));
+  const lower=lidBottom(t)-y;
+  c.lerp(ivory,f*smooth(.178,.26,a)*smooth(.593,.497,a)*gauss(lower-.041+.004*locks,.022));
+  c.lerp(charcoal,(.53+.15*locks+.12*noise(x*101,y*59))*f*gauss(a,.108)*gauss(h+.084,.24));
+  c.lerp(charcoal,.38*f*gauss(a-.147-.17*y,.036)*gauss(h+.093,.152));
+  c.lerp(charcoal,f*.77*smooth(1.26,1.025,d)*(1-.59*smooth(.011,.041,lower)));
+  c.lerp(charcoal,f*.97*gauss(a-.178-.19*(h+.04),.027)*gauss(h+.006,.081));
+  c.multiplyScalar(1-.55*f*gauss(a-.181,.03)*gauss(y-.006,.058));
+  c.lerp(charcoal,.96*f*gauss(a,.104)*gauss(h+.219,.041));
+  c.multiplyScalar(1-.39*gauss(a-.062,.061)*gauss(y+.255,.035)*f);
+  for(let row=0;row<3;row++){
+   let whiskers=gauss(y+.298+.041*row-.13*(a-.23)+.48*j,.009)*gauss(a-.267,.097);
+   c.lerp(charcoal,.64*f*whiskers)
+  }
+  let seam=gauss(y+.467+.058*smooth(0,.177,a),.022)*smooth(.238,.119,a);
+  c.multiplyScalar(1-.72*f*seam-.88*f*gauss(x,.028)*gauss(y+.396,.081))
  }
- return c.multiplyScalar((1+.156*gauss(a,.56)*gauss(y+.351,.228)*f)*(.35+.65*smooth(-.88,-.604,y))*(1-.54*gauss(h-.249-.205*(a-.49),.066)*gauss(a-.485,.346)*f))
+ return c.multiplyScalar((.96+.04*smooth(-.838,-.647,y))*(1+.107*locks+.074*noise(75*x+33*z,39*y-z*32)+.041*sin(37*y+12*x+3*sin(21*x+z))+.054*sin(78*x-18*y+28*z+sin(52*y))))
 }
-function headFur(p,n){
- const {x,y,z}=p,a=abs(x),front=smooth(.3,.82,z);
- let eye=front*gauss(a-.495,.381)*gauss(y-.184-.19*(a-.48),.193);
- let snout=front*gauss(a,.48)*gauss(y+.09,.34);
- let short=clamp(eye*1.55+snout*1.27),side=smooth(.56,1.28,a)*smooth(.56,.05,y);
- let sweep=smooth(.06,.34,y);
- let clump=sin(26*y+sin(11*x+15*z)+2*sin(13*y+7*x));
- let d=V(x*.85,-.7+sweep*1.6-.21*cos(9*x+3*y)+.21*clump,-.7);
- if(z>0)d.lerp(V(x*(1.31-sweep*.93),-.42+sweep*1.52+.12*cos(13*x+5*y)+.46*side+.141*clump,-.16),front);
- d.addScaledVector(n,-d.dot(n)).normalize().addScaledVector(n,.28+.36*rand());
- return [d,(.084+.148*side*(1+.29*clump)+.042*smooth(-.41,-.8,y))*(1-.83*short),(.0064-.0029*short),.26]
+function headFur(p,n,u){
+ const blend=ruffBlend(p,u);
+ if(blend>0){
+  const [down,length,breadth,scatter]=groom(p.clone().applyMatrix4(rest),n.clone().transformDirection(rest));
+  down.transformDirection(local);
+  if(blend===1)return [down,length,breadth,scatter];
+  const [dir,l,w,j]=faceFur(p,n);
+  return [dir.lerp(down,blend),mix(l,length,blend),mix(w,breadth,blend),mix(j,scatter,blend)]
+ }
+ return faceFur(p,n)
 }
-const lidTop=x=>.192+.108*x+.028*sin(x*pi);
-const lidBottom=x=>.192+.108*x-.174*pow(Math.max(0,sin(x*pi)),.52);
+function faceFur(p,n){
+ const {x,y,z}=p,a=abs(x),front=smooth(.18,.614,z);
+ let t=aperture(x),dy=y-mix(lidBottom(t),lidTop(t),.5);
+ let eye=Math.hypot((a-.348)/.153,dy/.085);
+ if(z>.37&&eye<1.066)return null;
+ let short=clamp(smooth(2.37,1.02,eye)+gauss(a,.31)*gauss(y+.267,.32)*1.28)*front;
+ let side=smooth(.35,.8,a)*smooth(.46,.0,y),up=smooth(-.064,.19,y);
+ let wave=.19*sin(29*y+sin(11*x+15*z)+2*sin(13*y+7*x));
+ wave+=.214*noise(42*x+11*z,19*y-9*z)+.095*sin(65*x+11*sin(y*17+z*3));
+ let d=V(x*.89,-.82+up*.64+wave,-.8);
+ if(z>0)d.lerp(V(x*(2.18-up*1.52),-.53+up*1.71+.24*cos(10*x+6*y)+.29*side+wave+1.17*gauss(x,.145)*gauss(y+.119,.203),-.32),front);
+ d.addScaledVector(n,-d.dot(n)).normalize().addScaledVector(n,.22+.38*rand());
+ return [d,(.039+.024*side+.014*smooth(-.38,-.76,y)+.012*wave)*(1-.57*short),(.00151-.00058*short),.34]
+}
 function eye(parent,s){
  const mat=new T.ShaderMaterial({side:T.DoubleSide,
- vertexShader:`varying vec2 coord;
- void main(){coord=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`
- varying vec2 coord;
+ vertexShader:`varying vec3 P,E;
  void main(){
-  vec2 p=vec2(abs(coord.x)-.469,coord.y-.226);
-  p.x*=1.025;
-  float d=length(p);
-  float a=atan(p.y,p.x);
-  float ray=.04*sin(a*79.+sin(a*39.)*2.+d*23.)+.025*sin(a*157.-d*23.);
-  vec3 iris=mix(vec3(.493,.539,.003),vec3(1.,.861,.012),smoothstep(.138,.181,d));
-  iris+=vec3(ray,ray,.0);
-  iris*=.56+.5*smoothstep(.03,.159,-p.y);
-  vec3 col=mix(iris,vec3(.023,.011,.008),smoothstep(.195,.215,d));
-  col=mix(col,vec3(.771,.586,.513),smoothstep(.216,.229,d));
-  col=mix(vec3(.003,.002,.006),col,smoothstep(.112,.119,length((p+vec2(.016,.01))*vec2(1.,1.02))));
-  col+=vec3(.009,.007,.012)*smoothstep(-.082,.04,p.y);
-  col*=.36+.64*smoothstep(.0,.065,.258+p.x*.18-coord.y+.035);
-  vec2 q=vec2(coord.x-sign(coord.x)*.469,coord.y-.226);
-  col+=vec3(.79,.89,1.)*(1.-smoothstep(.013,.021,length(q-vec2(.044,-.035))));
-  col+=vec3(1.)*(1.-smoothstep(.004,.01,length(q-vec2(.071,-.056))));
+  P=position; E=(cameraPosition-(modelMatrix*vec4(position,1.)).xyz)*mat3(modelMatrix);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`
+ varying vec3 P,E;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+ float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+ }
+ void main(){
+  float s=sign(P.x);
+  vec3 n=normalize(P-vec3(s*.301,.072,.485)),v=normalize(E);
+  vec3 ray=refract(-v,n,.738);
+  vec2 p=P.xy-vec2(s*.346,.084)+ray.xy*max(.0,P.z-.628);
+  float d=length(p),a=atan(p.y,p.x);
+  float cells=noise(p*218.)+.53*noise(p*487.);
+  float fibers=noise(vec2(51.*a+cells,d*36.))+.55*noise(vec2(a*22.,d*53.));
+  vec3 iris=mix(vec3(.107,.156,.043),vec3(.296,.285,.09),.45*fibers+.23*cells);
+  iris*=.49+.58*cells+.26*sin(d*86.+fibers);
+  iris+=vec3(.148,.134,.066)*(1.-smoothstep(.028,.115,d))*(.62+.48*fibers);
+  iris=mix(iris,vec3(.023,.026,.008),smoothstep(.113,.157,d+.006*fibers));
+  float slit=length(vec2(p.x/.0145,p.y/.063));
+  vec3 col=mix(vec3(.0017,.003,.0024),iris,smoothstep(.86,1.12,slit));
+  float u=clamp((abs(P.x)-.195)/.306,0.,1.);
+  float h=.063+.034*(u-.5)+.062*sqrt(4.*u*(1.-u))*(.81+.262*u)-P.y;
+  col*=.13+.93*smoothstep(-.016,.113,h);
+  vec3 optic=normalize(n-vec3(s*.191,-.014,0.));
+  vec3 r=reflect(-v,optic);
+  float fres=pow(1.-max(0.,dot(n,v)),4.);
+  col+=vec3(.053,.081,.099)*(.32+fres)*smoothstep(.015,.72,r.y);
+  vec2 w=(r.xy-vec2(-.225,.174))*vec2(1.14,.86);
+  float sky=(1.-smoothstep(.058,.118,length(w)+.018*cells))*(.28+.72*smoothstep(.0,.032,abs(w.x+.017)));
+  sky+=.45*(1.-smoothstep(.014,.055,length(w-vec2(.066,-.116))));
+  col+=vec3(1.,.965,.876)*sky*smoothstep(.22,.6,r.z)*.73;
+  col+=vec3(.56,.71,.86)*pow(max(0.,dot(r,normalize(vec3(.303,.242,1.)))),420.);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
  }`});
- let edge=matte(0x1c0d0e),lip=matte(0x321f20);
- let layers=[];
+ const rim=matte(0x191513,.52),layers=[];
+ // Small recessed inner canthus at the end of the lower lid.
+ const duct=grid(15,9,(u,v)=>{
+  const x=.172+.046*u,y=.012+.024*u+.021*arch(u)*(v-.44);
+  return V(s*x,y,faceZ(x,y)+.004+.004*sin(pi*v))
+ });
+ mesh(parent,duct,matte(0x392724,.32));
  function layer(material,cols,rows,fn){
-  let g=grid(cols,rows,()=>V());mesh(parent,g,material);
+  const g=grid(cols,rows,()=>V());mesh(parent,g,material);
   layers.push(b=>{
-   let pos=g.attributes.position;
+   const pos=g.attributes.position;
    for(let j=0,k=0;j<=rows;j++)for(let i=0;i<=cols;i++,k++){
-    let u=i/cols,v=j/rows;
-    const top=mix(lidTop(u),lidBottom(u)+.004*sin(pi*u),b);
-    let [x,y,offset]=fn(u,v,top,b);
-    pos.setXYZ(k,x*s,y,faceZ(x,y)+offset)
+    const u=.5-.5*cos(pi*i/cols),v=j/rows;
+    const top=mix(lidTop(u),lidBottom(u),b);
+    const [x,y,offset]=fn(u,v,top,b);
+    pos.setXYZ(k,x*s,y,cornea(x,y)+offset)
    }
    pos.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere()
   })
  }
- layer(mat,48,14,(u,v,t,b)=>[.187+.556*u,mix(lidBottom(u),t,v),.025+.049*sin(u*pi)*sin(v*pi)*(1-b)]);
- layer(lip,48,6,(u,v)=>[.187+.556*u,lidBottom(u)+(.005-.023*v)*sin(pi*u),.023+.008*sin(v*pi)]);
- layer(edge,60,8,(r,v,t,b)=>{
-  let u=clamp((r-.048)/.842),h=mix(lidTop(u),lidBottom(u)+.004*sin(pi*u),b);
-  let w=.059*pow(sin(pi*r),.54);
-  return [.187+.556*(r-.048)/.842,h+(v-.21)*w+.008*(r-.5),.031+.018*sin(pi*v)]
+ layer(mat,54,24,(u,v,t)=>[.195+.306*u,mix(lidBottom(u),t,v),.001]);
+ for(let dir of [-1,1])layer(rim,64,6,(u,v,t)=>{
+  const y=dir===1?t:lidBottom(u),w=dir===1?.0065:.0115;
+  return [.195+.306*u+(2*u-1)*(.012*v-.001),y+dir*w*(v-.09)*arch(u),.004+.004*sin(pi*v)]
+ });
+ // Grow the upper lid out of the brow. The outer fold stays attached to
+ // the skull while the wet margin slides over the cornea.
+ const lid=grid(52,12,()=>V());
+ const skin=mesh(parent,lid,new T.ShaderMaterial({
+  side:T.DoubleSide,
+  vertexShader:`varying vec2 q;
+  void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`varying vec2 q;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(57.619,16.182)))*16325.719);}
+  void main(){
+   vec2 p=vec2(217.*q.x+38.*q.y+4.*sin(4.*q.y+5.*q.x),q.y*5.);
+   float grain=hash(floor(p))+.57*hash(floor(p*1.72));
+   float l=(.13+.114*grain)*(.34+.66*sin(q.x*3.14159))*(1.-.72*smoothstep(.71,1.,q.y));
+   gl_FragColor=vec4(l,l,l*.97,1.);
+   #include <colorspace_fragment>
+  }`
+ }));
+ layers.push(b=>{
+  skin.visible=b>.001;
+  if(!skin.visible)return;
+  let pos=lid.attributes.position;
+  for(let j=0,k=0;j<=12;j++)for(let i=0;i<=52;i++,k++){
+   let t=i/52,x=.195+.306*t,v=j/12;
+   const crease=lidTop(t)+.041*arch(t)*smooth(.001,.12,b);
+   const y=mix(crease,mix(lidTop(t),lidBottom(t),b),v);
+   const z=mix(faceZ(x,y)-.004,cornea(x,y)+.002,smooth(0,.39,v))+.009*sin(pi*v);
+   pos.setXYZ(k,s*x,y,z)
+  }
+  pos.needsUpdate=true;lid.computeVertexNormals();lid.computeBoundingSphere()
  });
  layers.forEach(fn=>fn(0));return b=>layers.forEach(fn=>fn(b))
 }
 function nose(parent){
- const g=grid(48,24,(u,v)=>{
+ const g=grid(68,32,(u,v)=>{
   let a=tau*u,b=(v-.5)*pi;
-  let x=.119*sin(a)*cos(b)*(1+.41*sin(b)),y=.069*sin(b)-.014-.009*sq(x/.12);
-  return V(x,y,faceZ(x,y)+.036+.071*cos(a)*cos(b))
+  let x=.088*sin(a)*cos(b)*(1+.54*sin(b)),y=.053*sin(b)-.269-.007*sq(x/.11)+.006*gauss(abs(x)-.056,.027);
+  y-=.006*gauss(x,.026)*smooth(-.264,-.219,y);
+  return V(x,y,1.005+.064*cos(a)*cos(b)+.106*(y+.27)-.031*gauss(abs(x)-.057,.029)*gauss(y+.278,.015)-.008*gauss(x,.006)*smooth(-.264,-.316,y))
  });
- coat(parent,g,p=>C(0xcc4c3b).lerp(C(0xffac89),smooth(-.042,.059,p.y)*.87),0);
- const dark=matte(0x3c1919),pore=matte(0x967064);
- const whisker=new T.MeshBasicMaterial({color:0xfff3e5});
- const line=(x,y,d=.016)=>[x,y,faceZ(x,y)+d];
- tube(parent,[line(0,-.061,.064),line(0,-.107),line(0,-.162)],t=>.014-.005*t,dark);
- for(let s of [-1,1]){
-  tube(parent,[[.108*s,-.013,faceZ(.108,-.013)+.069],[.086*s,-.024,faceZ(.086,-.024)+.087],[.055*s,-.042,faceZ(.055,-.042)+.083],[.028*s,-.07,faceZ(.028,-.07)+.056]],t=>.014*sin(pi*t)**.52+.002,dark);
-  tube(parent,[line(0,-.152),line(.059*s,-.178),line(.135*s,-.218),line(.229*s,-.284)],t=>.014*(1-t**1.3)+.001,dark);
-  for(let i=0;i<7;i++){
-   let x=s*(.255+.06*(i%4)+.034*Math.floor(i/4)),y=-.089-.046*Math.floor(i/4)+.009*(i%4);
-   ball(parent,line(x,y,.012),[.012,.009,.009],pore,10)
-  }
-
-  for(let i=0;i<6;i++){
-   let x=.29+.04*(i%3),y=-.107-.022*i,z=faceZ(x,y);
-   let h=.026-.112*i,l=1.533-.061*i+.041*cos(4*i+s);
-   tube(parent,[[s*x,y,z+.013],[s*.616,y+.034+h*.24,1.238],[s*(l*.745),y+.034+h*.67,1.18-.018*i],[s*l,y+h-.076,1.016-.024*i]],t=>.0066*(1-t**1.6)+.0007,whisker,28,5)
-  }
-  for(let i=0;i<2;i++)tube(parent,[line(.29*s,.39),[s*.428,.59+i*.025,1.02],[s*(.753-i*.16),.828+i*.126,.981]],t=>.004*(1-t),whisker,16,5)
+ coat(parent,g,p=>{
+  let border=smooth(1.011,1.053,p.z+.011*noise(p.x*128,p.y*132));
+  const nostril=gauss(abs(p.x)-.055,.03)*gauss(p.y+.277-.31*(abs(p.x)-.055),.011);
+  return C(0x463537).lerp(C(0xaf807a),border*(.85+.11*cos(32*p.x)+.131*noise(310*p.x,p.y*313)))
+    .multiplyScalar(1-.83*nostril)
+ },0);
+ // Short guard hairs overlap the upper boundary of the nose leather.
+ const velvet=matte(0x534d4b);
+ for(let i=0;i<174;i++){
+  const x=(rand()-.5)*.167,y=-.219-.012*sq(x/.085)-.007*gauss(x,.022);
+  const h=.005+.015*rand(),z=1.023+.019*rand()-.011*sq(x/.082);
+  tube(parent,[[x,y-h*.51,z],[x+.013*x,y+.003,z-.006],[x*1.04,y+h,faceZ(x,y+h)]],
+    t=>.00093*(1-t),velvet,3,3)
  }
- for(const m of [whisker,pore,dark])batchDetails(parent,m);
+ batchDetails(parent,velvet);
+ const dark=matte(0x251b1b),pore=matte(0x928e87);
+ const whisker=new T.MeshStandardMaterial({color:0xebe9e1,vertexColors:true,emissive:0x161615,roughness:.53});
+ function vibrissa(points,thickness,length,root){
+  const strand=tube(parent,points,thickness,whisker,length,4).geometry;
+  const uv=strand.attributes.uv,tint=[];
+  for(let i=0;i<uv.count;i++){
+   const k=mix(root,1,smooth(.014,.326,uv.getY(i)));
+   tint.push(k,k,k)
+  }
+  strand.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+ }
+ const line=(x,y,d=.007)=>[x,y,faceZ(x,y)+d];
+ tube(parent,[[0,-.311,1.028],[0,-.359,.963],line(0,-.427,.023),line(0,-.471,.004)],t=>.005+.023*sq(1-t),dark);
+ for(let s of [-1,1]){
+  tube(parent,[[.098*s,-.248,1.016],[.073*s,-.263,1.041],[.048*s,-.275,1.047],[.027*s,-.301,1.039],[.018*s,-.32,1.019]],t=>.0088*sin(pi*t)**.88+.0007,dark);
+  tube(parent,[line(0,-.459),line(.069*s,-.486,.001),line(.147*s,-.513,.002),line(.187*s,-.526,.002)],t=>.0055*(1-t**1.3)+.0006,dark);
+  for(let i=0;i<12;i++){
+   let x=.197+.044*(i%4)+.012*Math.floor(i/4)+.012*rand(),y=-.302-.041*Math.floor(i/4)+.007*(i%4)+.009*rand();
+   ball(parent,line(s*x,y,.004),[.006,.004,.004],pore,8);
+   let h=.052-.05*i+.154*rand(),l=1.11+.43*rand()-.083*sq(i/11);
+   const p=line(s*x,y,.001),depth=.8+.36*rand();
+   vibrissa([p,[s*(x+.231),y+.002+rand()*.026+h*.21,p[2]+.086],[s*(l*.76),y+.002+rand()*.089+h*.55,depth+.093],[s*l,y+h-.083,depth-.214*rand()]],t=>.00169*(1-t**1.5)+.00023,26,i%4===0?.55:.207)
+  }
+  for(let i=0;i<5;i++){
+   const x=.227+rand()*.178,h=.719+.445*rand();
+   vibrissa([line(x*s,.255),[s*(x+.061),.482,.734],[s*(x+.094+i*.062),h,.63-rand()*.21]],t=>.00177*(1-t),22,.84)
+  }
+ }
+ for(const m of [whisker,pore,dark])batchDetails(parent,m)
 }
 function ear(parent,s){
- const root=group(parent,s*.954,.464,.074);
- // Soft triangular pinna with a recessed concha and a rolled outer edge.
- let outline=new T.CatmullRomCurve3([[.025,.454],[-.37,.102],[-.415,-.22],[-.15,-.332],[.36,-.227],[.47,.155],[.479,.59],[.352,.602]].map(([x,y])=>V(x,y,0)),true);
- let rim=(u,v)=>{
-  let q=outline.getPointAt(u),a=v*pi,r=sin(a);
-  return V(s*(.106+(q.x-.106)*r+.075*Math.max(0,q.y)*r),.045+(q.y-.045)*r,-.22*cos(a)+.109*r-.135*q.y*r-.291*smooth(.66,1,v))
- };
- let g=grid(100,50,rim,s<0);
- // Ensure the fur follows outward-facing normals on the back and lip.
- let n=g.attributes.normal;if(n.getZ(101*32+4)<0)for(let i=0;i<n.count;i++)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i));
+ const root=group(parent,s*.544,.377,.028);
+ const outline=new T.CatmullRomCurve3([
+  [-.376,.093],[-.263,.283],[.08,.531],[.204,.573],[.285,.545],
+  [.34,.392],[.348,.178],[.289,-.057],[.168,-.195],[-.221,-.152]
+ ].map(([x,y])=>V(x,y,0)),true);
+ // Both faces roll together at the helix, with a deeper hollow at the base.
+ function pinna(u,v){
+  const q=outline.getPointAt(u),r=sin(v*pi),x=.072+(q.x-.072)*r,y=.165+(q.y-.165)*r;
+  const depth=.066+.159*r*r-.225*x-.194*y+.031*cos(pi*v)
+    +.032*gauss(r-.94,.077)*smooth(.53,.32,v)-.053*gauss(y-.083,.121)*gauss(x-.092,.147);
+  return V(s*x,y,depth)
+ }
+ const g=grid(100,48,pinna,s<0);
  const paint=(p,u,v)=>{
-  let c=C(0x2a1e22).lerp(C(0x41323a),.38+.27*sin(p.y*18));
-  return c.lerp(C(0xfea38b).lerp(C(0xa04348),smooth(.59,1,v)),smooth(.678,.728,v)).multiplyScalar(.77+.3*smooth(-.1,.4,p.y))
+  const outside=C(0xc9cac8).lerp(ivory,.68*gauss(v-.486,.11));
+  const inside=C(0xe4d2cc).lerp(C(0xcaaaab),.55*gauss(p.y-.127,.207));
+  const mottling=noise(p.x*24,p.y*32);
+  return outside.lerp(inside,smooth(.454,.306,v))
+    .multiplyScalar((.89+.14*smooth(-.04,.38,p.y))*(1+.08*mottling))
  };
- coat(root,g,paint,3100,(p,n,u,v)=>v>.701?null:[V(s*.46,.51,-.22).addScaledVector(n,.63),.066,.0047,.55]);
- let tuft=matte(0xffddd0);
- for(let i=0;i<54;i++){
-  let h=rand()*.32,l=rand()*.21+.063;
-  let x=-.067+h*.45;
-  tube(root,[[s*x,h-.062,.153],[s*(x+.067),h+.042,.206],[s*(x+l),h+.085+.078*rand(),.175]],t=>(1-t)*.007,tuft,7,3)
+ coat(root,g,paint,17200,(p,n,u,v)=>[
+  V(s*.43,.78,-.19).addScaledVector(n,.46),v<.35?.015:.021,.00123,.34
+ ]);
+ const tuft=matte(0xe4e1da);
+ for(let i=0;i<(mobile?188:387);i++){
+  const t=rand(),u=.032+.262*t,v=.187+.233*rand(),p=pinna(u,v);
+  const l=(.075+.225*rand())*(1-.64*t),rise=.013+.058*rand()-.039*t;
+  tube(root,[p,p.clone().add(V(s*l*.48,rise,.039)),
+   p.clone().add(V(s*l,rise*(rand()-1.28),.018-.049*rand()))],
+   t=>(1-t)*.00118,tuft,12,3)
  }
  batchDetails(root,tuft);
  return root
 }
 export function makeHead(parent){
- const head=group(parent,0,3.119,.228);
- coat(head,grid(160,94,headShape),pattern,6500,headFur);
- let eyes=[eye(head,-1),eye(head,1)];
+ const head=group(parent,0,3.8,.87);
+ coat(head,grid(mobile?246:348,mobile?166:226,headShape),pattern,28500,headFur);
+ // The bottom of the loft follows the chest through breathing and head turns.
+ const neckFrame={value:rest.clone()};
+ for(const part of head.children){
+  part.material=part.material.clone();
+  part.material.defines={RUFF:1};
+  part.material.uniforms.neckFrame=neckFrame;
+  part.material.uniforms.dressed=dressed
+ }
+ const eyes=[eye(head,-1),eye(head,1)];
  nose(head);
  const ears=[ear(head,-1),ear(head,1)];
- return {head,ears,blink:b=>eyes.forEach(fn=>fn(b))}
+ return {head,ears,follow:body=>{body.updateMatrix();neckFrame.value.multiplyMatrices(body.matrix,rest)},blink:b=>eyes.forEach(fn=>fn(b))}
 }
