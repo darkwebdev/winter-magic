@@ -26,7 +26,7 @@ function start(){
  light(0xfff6ea,1.35,-3,3,-4);light(0xe2edff,1.55,3,4,-3);
 
  const cat=group(scene),body=makeBody(cat),tail=makeTail(cat),{head,blink,ears,follow}=makeHead(cat);
- const band=group(head);antlers(band);band.scale.setScalar(.71);band.position.set(0,.075,.078);
+ const band=group(head);antlers(band);band.scale.setScalar(.74);band.position.set(0,.1,.1);
  const {scarf,bell}=outfit(cat);
  head.rotation.order='YXZ';
  head.position.set(.13,3.744,.87);head.rotation.z=-.126;

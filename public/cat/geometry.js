@@ -133,9 +133,9 @@ export function fur(parent,g,density,groom,paint){
   let d=dir.clone().normalize().add(V(rand()-.5,rand()-.5,rand()-.5).multiplyScalar(scatter)).multiplyScalar(len*(.54+.81*rand()));
   let col=paint?paint(p,u,v):interp(g.attributes.color);
   let light=.847+.32*rand(),width=w*(.57+.89*rand())/(mobile ? .68 : 1);
-  const tipped=rand()<.21;
+  const tipped=rand()<.3;
   if(tipped)light*=.91;
-  const tip=tipped ? .54 : 1.145;
+  const tip=tipped ? .46 : 1.145;
   // Normals and strand tangents need only a direction. Pack them as signed
   // bytes, and store linear reflectance with room for bright individual hairs.
   n.addScaledVector(d,.7).setLength(127);
