@@ -32,6 +32,8 @@ function start(){
  head.position.set(.13,3.744,.87);head.rotation.z=-.126;
  scarf.position.x=.071;
  bakeShade(cat,band,scarf);
+ // Enlarge the head only after baking, so the neck is not shaded as if it were inside it.
+ head.scale.setScalar(1.24);
  const snow=winter(scene,tail);
  // Camera preview parameters: yaw and elev in degrees, zoom as a factor, y in scene units.
  const params=new URLSearchParams(location.search);
@@ -49,7 +51,7 @@ function start(){
  controls.minPolarAngle=.39;controls.maxPolarAngle=pi/2+.047;
  controls.rotateSpeed=.7;controls.zoomSpeed=.8;
  controls.minDistance=3.29;controls.maxDistance=18.6;
- const distance=12.25;
+ const distance=13.1;
  // Expand the vertical field in portrait, keeping the same perspective on the face.
  function resize(){
   let w=innerWidth,h=innerHeight,ratio=w/h;
@@ -61,7 +63,7 @@ function start(){
  }
  resize();addEventListener('resize',resize);
  let yaw=Number(params.get('yaw'))*pi/180,elev=Number(params.get('elev')??8)*pi/180;
- const initialHeight=clamp(Number(params.get('y')??2.48),1.35,4.5);
+ const initialHeight=clamp(Number(params.get('y')??2.62),1.35,4.5);
  controls.target.y=initialHeight;
  camera.position.setFromSphericalCoords(distance/(+params.get('zoom')||1),pi/2-elev,yaw).add(controls.target);controls.update();
 

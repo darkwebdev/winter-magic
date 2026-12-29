@@ -84,7 +84,7 @@ function coatShader(hair){
    vec4 w=modelMatrix*vec4(position,1.);
    mat3 frame=mat3(modelMatrix);
    #ifdef RUFF
-    float lock=1.-smoothstep(-1.02,-.42,position.y);
+    float lock=1.-smoothstep(-.85,-.5,position.y);
     w=mix(w,neckFrame*vec4(position,1.),lock);
     frame=frame*(1.-lock)+mat3(neckFrame)*lock;
    #endif
