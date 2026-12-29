@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1a39">
+<title>Grumpy Christmas Cat</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#315586,#0a1a39 72%);color:#e8f4ff;font:16px/1.5 system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#status{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:2rem;pointer-events:none}
+#status.loading:before{content:"";margin:0 auto 1em;width:26px;height:26px;border-radius:50%;border:2px solid #ffffff3b;border-top-color:white;animation:turn .9s linear infinite}
+@keyframes turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#status.loading:before{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<div id="status" role="status" class="loading">Loading Grumpy Christmas Cat…</div>
+<noscript>Enable JavaScript to see the 3D cat.</noscript>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

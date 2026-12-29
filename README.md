@@ -25,6 +25,7 @@ npm run build      # type-check and build to dist/
 - `src/scene/` layout, silhouettes, backdrop and the single animation clock
 - `src/effects/` mage spells, tree effects, aurora, snow, reactions
 - `src/interactions/` gestures and shuffle bags
+- `public/cat/` a separate stand-alone page, served at `/winter-magic/cat/`: an interactive 3D Tabby in plain three.js (no build step, three.js is vendored)
 - `src/audio/` optional sound; drop approved files into [public/audio/](public/audio/README.md)
 - `tools/prepare_assets.py` rebuilds the runtime sprites, touch shapes and anchors from `assets/`
 
